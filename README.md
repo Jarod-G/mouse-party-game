@@ -16,5 +16,8 @@ Keep the host's tab open: the host's browser runs the game. No accounts needed �
 - **Cat Nap** — race while the cat sleeps, freeze when it wakes.
 - **Trap Snap** — fastest grab when it says GRAB!, don't fall for fake words.
 - **Falling Pans** — dodge falling pans, last mouse standing.
+- **Sauce Spill** — paint the floor with your sauce, most tiles wins.
+- **Sandwich Stack** — stack the sliding layers, tallest sandwich wins.
+- **Hot Meatball** — bump friends to pass the meatball before it blows.
 
 Controls: arrows / WASD / Space on a computer, touch on a phone (sideways is best).
