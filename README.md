@@ -1,0 +1,20 @@
+# Mouse Kitchen Party
+
+Browser party games for friends: everyone is a mouse sneaking around a kitchen.
+
+**Play:** https://jarod-g.github.io/mouse-party-game/
+
+## How to play with friends
+1. Open the link. A room code is added to the address (e.g. `…/mouse-party-game/#k3x9p2`).
+2. Click **Copy link** in "Invite your friends" and send it to them.
+3. Everyone picks a mouse and joins. The first one in is the host and starts the party.
+
+Keep the host's tab open: the host's browser runs the game. No accounts needed — players connect through a free public relay (MQTT over WebSocket), so it works on any network.
+
+## Games
+- **Cheese Rush** — grab the most cheese, dodge the cat paw.
+- **Cat Nap** — race while the cat sleeps, freeze when it wakes.
+- **Trap Snap** — fastest grab when it says GRAB!, don't fall for fake words.
+- **Falling Pans** — dodge falling pans, last mouse standing.
+
+Controls: arrows / WASD / Space on a computer, touch on a phone (sideways is best).
