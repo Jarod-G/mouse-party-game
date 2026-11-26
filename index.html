@@ -327,12 +327,13 @@ function makeRelay(){
   if(!/^[a-z0-9]{4,16}$/.test(code)){code=Math.random().toString(36).slice(2,8);try{history.replaceState(null,'','#'+code)}catch(e){location.hash=code}}
   const id=(Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,6)).slice(0,12);
   const base='mkparty/v2/'+code+'/',dec=new TextDecoder();
-  const others={},clients=[];let seq=0,dirty=true,lastPub=0;
+  const others={},clients=[],sentAt={};let seq=0,dirty=true,lastPub=0,lastMsg='',rtt=null;
   const n={kind:'relay',code,id,peers:[],mine:{},set(p){for(const k in p){if(p[k]===null)delete n.mine[k];else n.mine[k]=p[k]}dirty=true}};
   const rebuild=()=>{n.peers=[{id,p:n.mine,me:true},...Object.keys(others).map(k=>({id:k,p:others[k].p,me:false}))]};
-  const status=()=>{const ok=clients.some(c=>c.connected);setConn(ok,ok?'Online':'Connecting…')};
+  const status=()=>{const ok=clients.some(c=>c.connected);setConn(ok,ok?('Online'+(rtt!=null?' · '+Math.round(rtt)+' ms':'')):'Connecting…')};
   const onMsg=(topic,buf)=>{
-    const from=topic.slice(base.length);if(!/^[a-z0-9]{4,16}$/.test(from)||from===id)return;
+    const from=topic.slice(base.length);if(!/^[a-z0-9]{4,16}$/.test(from))return;
+    if(from===id){const m=/^\{"s":(\d+)/.exec(typeof buf==='string'?buf:dec.decode(buf.subarray(0,24)));const t0=m&&sentAt[m[1]];if(t0){const r=performance.now()-t0;rtt=rtt==null?r:rtt*.8+r*.2;delete sentAt[m[1]]}return}
     const s=typeof buf==='string'?buf:dec.decode(buf);
     if(!s){if(others[from]){delete others[from];rebuild()}return}
     let d;try{d=JSON.parse(s)}catch(e){return}
@@ -347,8 +348,11 @@ function makeRelay(){
   }catch(e){console.error(e)}}
   setInterval(()=>{
     const t=Date.now();for(const k in others)if(t-others[k].at>6000){delete others[k];rebuild()}
-    if(dirty||t-lastPub>1500){const msg=JSON.stringify({s:++seq,p:n.mine});let sent=false;for(const c of clients)if(c.connected){try{c.publish(base+id,msg,{qos:0});sent=true}catch(e){}}if(sent){dirty=false;lastPub=t}}
-  },70);
+    if(!dirty&&t-lastPub<1500)return;dirty=false;const body=JSON.stringify(n.mine);if(body===lastMsg&&t-lastPub<1500)return;
+    const s1=++seq,msg='{"s":'+s1+',"p":'+body+'}';let sent=false;for(const c of clients)if(c.connected){try{c.publish(base+id,msg,{qos:0});sent=true}catch(e){}}
+    if(sent){lastMsg=body;lastPub=t;sentAt[s1]=performance.now();for(const k in sentAt)if(+k<s1-40)delete sentAt[k]}
+  },80);
+  setInterval(status,2000);
   addEventListener('pagehide',()=>{for(const c of clients){try{if(c.connected)c.publish(base+id,'',{qos:0})}catch(e){}}});
   setTimeout(()=>{if(!clients.some(c=>c.connected))setConn(false,'Can\'t reach the game server')},12000);
   rebuild();
@@ -437,10 +441,10 @@ rush:{
   draw(t){
     paintBG('floor',floorScene);
     const lt=now();
-    for(const w of G.pw||[]){const k=1-clamp(w[3]/1300,0,1);ctx.fillStyle=`rgba(60,20,10,${.12+k*.35})`;el(w[1],w[2],30+k*52,(30+k*52)*.5);ctx.fill();if(w[3]>0){ctx.strokeStyle=`rgba(226,69,60,${.4+k*.5})`;ctx.lineWidth=3;ctx.setLineDash([8,8]);el(w[1],w[2],82,41);ctx.stroke();ctx.setLineDash([])}}
+    const age=isHost?0:now()-gAt;for(const w0 of G.pw||[]){const w=[w0[0],w0[1],w0[2],w0[3]-age];const k=1-clamp(w[3]/1300,0,1);ctx.fillStyle=`rgba(60,20,10,${.12+k*.35})`;el(w[1],w[2],30+k*52,(30+k*52)*.5);ctx.fill();if(w[3]>0){ctx.strokeStyle=`rgba(226,69,60,${.4+k*.5})`;ctx.lineWidth=3;ctx.setLineDash([8,8]);el(w[1],w[2],82,41);ctx.stroke();ctx.setLineDash([])}}
     for(const c of G.ch||[]){if(!(L.eaten&&L.eaten[c[0]]))drawCheese(c[1],c[2],c[3]>1,t)}
     drawPlayers(t,id=>({st:G.st&&G.st[id]}));
-    for(const w of G.pw||[]){if(w[3]<350){const lift=w[3]>0?(w[3]/350)*260:Math.min(260,(-w[3]/450)*260);drawPaw(w[1],w[2],lift)}}
+    for(const w0 of G.pw||[]){const w=[w0[0],w0[1],w0[2],w0[3]-age];if(w[3]<350){const lift=w[3]>0?(w[3]/350)*260:Math.min(260,(-w[3]/450)*260);drawPaw(w[1],w[2],lift)}}
     hud(t,GAMES.rush.name,id=>(G.gs&&G.gs[id]|0)+'');
   }
 },
@@ -548,7 +552,7 @@ function utensil(k,x,y,spin){ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(s
   ctx.restore()}
 function lanePos(id){const ids=G.pl||[],n=ids.length,i=Math.max(0,ids.indexOf(id));const gap=n>1?Math.min(56,260/(n-1)):0;const y0=380-gap*(n-1)/2;return[90,Math.round(y0+i*gap)+30]}
 function trapPos(id){const ids=G.pl||[],n=ids.length,i=Math.max(0,ids.indexOf(id));const a=n>1?Math.PI*(.12+.76*(i/(n-1))):Math.PI/2;return[480-Math.cos(a)*300,250+Math.sin(a)*210]}
-function smooth(id,x,y){let d=disp[id];if(!d||Math.abs(d.x-x)>300){d=disp[id]={x,y}}d.x+=(x-d.x)*.25;d.y+=(y-d.y)*.25;return d}
+let fdt=1/60;function smooth(id,x,y){let d=disp[id];if(!d||Math.abs(d.x-x)>300){d=disp[id]={x,y}}const k=Math.min(1,fdt*14);d.x+=(x-d.x)*k;d.y+=(y-d.y)*k;return d}
 function drawPlayers(t,extra,lock){
   const ids=G.ph==='play'?(G.pl||[]):JP.map(x=>x.id);
   const rows=[];
@@ -664,7 +668,7 @@ let lastF=now(),dpr=1;
 function resize(){const r=cv.getBoundingClientRect();dpr=Math.min(2,window.devicePixelRatio||1);const w=Math.round(r.width*dpr),h=Math.round(r.height*dpr);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}}
 new ResizeObserver(resize).observe(cv);resize();
 function frame(){
-  const t=now(),dt=Math.min(.05,(t-lastF)/1000);lastF=t;
+  const t=now(),dt=Math.min(.05,(t-lastF)/1000);lastF=t;fdt=dt;
   refreshPeers();
   if(G.id!==seenPid){seenPid=G.id;onPhase()}
   if(joined){
@@ -694,12 +698,12 @@ function frame(){
 }
 
 /* ---------- host / network tick (worker timer keeps going in background tabs) ---------- */
-let lastTick=now();
+let lastTick=now(),lastGKey='',lastGPub=0;
 function tick(){
   const t=now(),dt=Math.min(250,t-lastTick);lastTick=t;
   refreshPeers();
-  if(isHost){try{hostTick(Math.round(dt))}catch(err){console.error(err)}let g=JSON.parse(JSON.stringify(G));if(JSON.stringify(g).length>3000)delete g.nm;setP({g})}
-  if(Object.keys(pending).length){const pt=pending;pending={};if(net)net.set(pt)}
+  if(isHost){try{hostTick(Math.round(dt))}catch(err){console.error(err)}const key=JSON.stringify(G,(k,v)=>k==='tl'?undefined:k==='pw'?v.map(w=>w[0]):k==='st'?Object.keys(v):v);if(key!==lastGKey||t-lastGPub>500){lastGKey=key;lastGPub=t;let g=JSON.parse(JSON.stringify(G));if(JSON.stringify(g).length>3000)delete g.nm;setP({g})}}
+  if(net&&Object.keys(pending).length){const pt=pending;pending={};net.set(pt)}
 }
 let ticking=false;
 try{const wb=new Blob(['setInterval(function(){postMessage(0)},66)'],{type:'text/javascript'});const wk=new Worker(URL.createObjectURL(wb));wk.onmessage=()=>{ticking=true;tick()};wk.onerror=()=>{if(!ticking){ticking=true;setInterval(tick,66)}};setTimeout(()=>{if(!ticking){ticking=true;setInterval(tick,66)}},1500)}catch(e){ticking=true;setInterval(tick,66)}
@@ -707,7 +711,7 @@ try{const wb=new Blob(['setInterval(function(){postMessage(0)},66)'],{type:'text
 window.__mk=()=>({ph:G.ph,gm:G.gm,cat:G.cat,s:G.s,rd:G.rd,cg:G.cg,fin:G.fin,pr:P.pr,rk:G.rk,sc:G.sc,host:isHost,lv:L.lv});
 openJoin();
 requestAnimationFrame(frame);
-initNet().then(n=>{net=n;if(n&&n.kind==='room')setConn(true,'Online');refreshPeers();renderPanel(true)});
+initNet().then(n=>{net=n;if(n){pending={};n.set(Object.assign({},P))}if(n&&n.kind==='room')setConn(true,'Online');refreshPeers();renderPanel(true)});
 }
 </script>
 </body>
