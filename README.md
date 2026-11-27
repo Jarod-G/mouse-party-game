@@ -24,4 +24,6 @@ Keep the host's tab open: the host's browser runs the game. No accounts needed â
 
 Party modes: **Quick party** (5 random games) or **Full party** (all 9 games once, random order), then the final podium.
 
+Languages: English / French (flags in the header, remembered per player).
+
 Controls: arrows / WASD / Space (+ E for items in Cheese Rush) on a computer, touch on a phone (sideways is best). Press F or the Full screen button for full screen.

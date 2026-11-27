@@ -19,6 +19,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-
 .top{background:var(--red);background-image:linear-gradient(90deg,rgba(255,255,255,.22) 50%,transparent 50%),linear-gradient(rgba(255,255,255,.22) 50%,transparent 50%);background-size:28px 28px;color:#fff;padding:10px max(3vw,12px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .top h1{font:700 clamp(22px,3.4vw,32px)/1.05 Fredoka,sans-serif;margin:0;background:var(--redd);padding:6px 14px;border-radius:14px;box-shadow:0 3px 0 rgba(0,0,0,.25)}
 .top .sp{flex:1}
+.langs{display:flex;gap:6px}.flag{padding:4px 6px;min-height:40px;min-width:46px;background:rgba(255,255,255,.22);box-shadow:none;border:3px solid transparent;border-radius:12px;opacity:.75}.flag svg{width:30px;height:18px;display:block;border-radius:3px}.flag[aria-pressed=true]{border-color:#fff;background:rgba(255,255,255,.4);opacity:1}.flag:active{transform:none}
 .pill{background:rgba(43,26,20,.78);color:#fff;border-radius:99px;padding:6px 12px;font-weight:800;font-size:14px;white-space:nowrap}
 .pill.ok::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#7be08a;margin-right:7px}
 .pill.bad::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#ffb02e;margin-right:7px}
@@ -77,6 +78,7 @@ input[type=text]{font:700 16px Nunito,sans-serif;width:100%;padding:11px 12px;bo
 <header class="top">
   <h1>Mouse Kitchen Party</h1>
   <span class="sp"></span>
+  <div class="langs" role="group" id="langs"><button id="lg-en" class="flag" type="button" aria-label="English" title="English"><svg viewBox="0 0 60 36" aria-hidden="true"><rect width="60" height="36" fill="#012169"/><path d="M0 0L60 36M60 0L0 36" stroke="#fff" stroke-width="7"/><path d="M0 0L60 36M60 0L0 36" stroke="#C8102E" stroke-width="2.4"/><path d="M30 0V36M0 18H60" stroke="#fff" stroke-width="12"/><path d="M30 0V36M0 18H60" stroke="#C8102E" stroke-width="7"/></svg></button><button id="lg-fr" class="flag" type="button" aria-label="Français" title="Français"><svg viewBox="0 0 60 36" aria-hidden="true"><rect width="20" height="36" fill="#0055A4"/><rect x="20" width="20" height="36" fill="#fff"/><rect x="40" width="20" height="36" fill="#EF4135"/></svg></button></div>
   <span id="conn" class="pill bad">Connecting…</span>
   <button id="fsbtn" class="alt sm" type="button">Full screen</button>
   <button id="mute" class="alt sm" type="button">Sound: on</button>
@@ -84,18 +86,18 @@ input[type=text]{font:700 16px Nunito,sans-serif;width:100%;padding:11px 12px;bo
 <main class="wrap">
   <div class="stage" id="stage">
     <canvas id="cv" aria-label="Game kitchen"></canvas>
-    <div class="sbar"><button id="sstart" class="sm" type="button" hidden>Quick party (5)</button><button id="sall" class="sm" type="button" hidden>All games</button><button id="sfs" class="alt sm" type="button">Exit full screen</button></div>
+    <div class="sbar"><button id="sstart" class="sm" type="button" hidden data-t="quick5">Quick party (5)</button><button id="sall" class="sm" type="button" hidden data-t="allGames">All games</button><button id="sfs" class="alt sm" type="button" data-t="exitFs">Exit full screen</button></div>
     <div class="ov" id="joinov">
       <div class="cardx">
-        <h2>Pick your mouse</h2>
+        <h2 data-t="pick">Pick your mouse</h2>
         <div class="jgrid">
           <canvas id="pv" width="300" height="260" aria-hidden="true"></canvas>
           <div>
-            <label class="f" for="nm">Name</label>
+            <label class="f" for="nm" data-t="name">Name</label>
             <input id="nm" type="text" maxlength="12" placeholder="Squeaky" autocomplete="off">
-            <label class="f">Fur</label>
+            <label class="f" data-t="fur">Fur</label>
             <div class="row" id="furs"></div>
-            <label class="f">Hat</label>
+            <label class="f" data-t="hat">Hat</label>
             <div class="row" id="hats"></div>
           </div>
         </div>
@@ -104,11 +106,11 @@ input[type=text]{font:700 16px Nunito,sans-serif;width:100%;padding:11px 12px;bo
     </div>
     <div class="ov" id="cardov"><div class="cardx" id="card"></div></div>
   </div>
-  <p class="rot">Tip: turn your phone sideways for a bigger kitchen.</p>
+  <p class="rot" data-t="rot">Tip: turn your phone sideways for a bigger kitchen.</p>
 
   <section class="panel">
     <div class="box">
-      <h3>Mice in the kitchen</h3>
+      <h3 data-t="miceIn">Mice in the kitchen</h3>
       <ul class="plist" id="plist"></ul>
       <div class="inv" id="inv"></div>
     </div>
@@ -122,30 +124,112 @@ input[type=text]{font:700 16px Nunito,sans-serif;width:100%;padding:11px 12px;bo
 <script>
 {
 const $=s=>document.querySelector(s);
-const VER=4; // bump when games/protocol change so mismatched players get warned
+const VER=5; // bump when games/protocol change so mismatched players get warned
 if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.max(0,Math.min(+r||0,Math.abs(w)/2,Math.abs(h)/2));this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();return this};
 const W=960,H=540;
 const cv=$('#cv'),mainCtx=cv.getContext('2d');let ctx=mainCtx;
 const FUR=['#a3a8b0','#9a6544','#f4eee6','#4a4240','#e58a3a','#c8b2e6','#6f8296','#dcb65c'];
-const HATS=['None','Chef','Bow','Beret','Party','Shades'];
-const GAMES={
+const ORDER=['rush','nap','trap','pans','sauce','stack','hot','sumo','count'];
+const SAUCE=['#e2453c','#3b82f6','#22a35a','#f5a300','#8e44ad','#ff6fae','#14b8a6','#6b4226'];
+let SPL=null;
+const LAYERS=[['#e9b872','#b9813e'],['#ffc531','#c98f0a'],['#7cc95a','#3f8f2a'],['#e2453c','#9e2a24'],['#f4a3b4','#c06a80'],['#ffc531','#c98f0a'],['#8a5a3c','#5a3422']];
+const PTS=[5,3,2,1];
+/* ---------- language (EN / FR) ---------- */
+const dec1=(x,fr)=>{const v=(+x||0).toFixed(1);return fr?v.replace('.',','):v};
+const S={
+en:{
+  connecting:'Connecting…',online:'Online',reconnecting:'Reconnecting…',soloNC:'Solo — not connected',soloNoConn:'Solo — no connection',noServer:"Can't reach the game server",
+  fs:'Full screen',exitFs:'Exit full screen',sound:on=>'Sound: '+(on?'on':'off'),quick5:'Quick party (5)',allGames:'All games',
+  pick:'Pick your mouse',name:'Name',namePh:'Squeaky',fur:'Fur',hat:'Hat',sneak:'Sneak into the kitchen',save:'Save my mouse',
+  rot:'Tip: turn your phone sideways for a bigger kitchen.',miceIn:'Mice in the kitchen',menu:'Party menu',partyOver:'Party over',playing:'Playing',cvLabel:'Game kitchen',langLabel:'Language',
+  hats:['None','Chef','Bow','Beret','Party','Shades'],furN:i=>'Fur '+i,
+  cn:['cheese wedges','cherries','eggs','cookies'],
+  grab:'GRAB!',decoys:['GRAPE!','GRAVY!','GRATE!','CRAB!','GRUB!'],waitFor:'wait for it…',
+  freeze:'FREEZE!',bonk:'BONK',nobody:'Nobody got it!',tooEarly:'too early',dropHint:'Space / tap to drop the layer',fellOff:'You fell off! Watch the others…',
+  roundLook:r=>'Round '+r+'/5 — look closely!',howMany:n=>'How many '+n+'?',thereWere:(a,n)=>'There were '+a+' '+n+'!',fastest:n=>'Fastest: '+n+' (+1)',
+  haveMeatball:'You have the meatball — bump someone!',sauced:n=>n+' got sauced!',achoo:'ACHOO!',dash:'DASH',space:'Space',item:'item',
+  newer:'The host has a newer version of the game',reloadPlay:'Reload this page (Ctrl+F5) to play',watching:"Watching — you'll play from the next game",
+  lobbyHostFs:"You're the host — start a party with the buttons at the top",lobbyHost:"You're the host — start the party below",lobbyWait:'Run around while the host gets ready',lobbyPick:'Pick your mouse to join',
+  round:r=>' · round '+r+'/5',left:n=>' · '+n+' left',out:'out',hot:'HOT',pts:n=>n+' pts',
+  swat:'SWAT!',slipped:'SLIPPED!',bumped:'BUMPED!',ouch:'OUCH!',pepperPress:'Pepper! Press E',butterPress:'Butter! Press E',pepperBomb:'PEPPER BOMB!',butterDown:'Butter down!',
+  caught:'CAUGHT!',snap:'SNAP!',bonkPop:'BONK!',outPop:'OUT!',mega:'MEGA SPLASH!',perfect:'Perfect!',toppled:'TOPPLED!',splat:'SPLAT!',hotPop:'HOT HOT HOT!',passed:'Passed!',
+  updNeeded:'Update needed',updText:"The host is playing a game your version doesn't have. Reload this page (Ctrl+F5) to get the latest version.",
+  gameOf:(a,b)=>'Game '+a+' of '+b,midParty:"You joined mid-party — you'll play from the next game.",getReady:'Get ready…',results:'Results',
+  nextGame:'Next game coming up…',finalSoon:'Final podium coming up…',bigCheese:n=>'The Big Cheese is '+n+'!',backLobby:'Back to the lobby',waitHost:'Waiting for the host…',seePodium:'See podium',
+  youTag:'you',hostTag:'host',youParen:' (you)',nobodyYet:'Nobody yet — pick your mouse to join.',
+  verWarn:n=>'Not everyone has the same version ('+n+'). Everyone should reload the page (Ctrl+F5).',
+  invite:'Invite your friends',sendLink:'Send them this link — whoever opens it lands in your kitchen:',copy:'Copy link',copied:'Copied!',selCopy:'Select & copy',
+  shareRoom:'Share this page with them (Share button on the page). Everyone who opens it and is signed in shows up here live.',
+  practice:"Multiplayer isn't connected in this view, so you're in practice mode. Ask the owner to share the page with you and open it signed in.",
+  joinHint:'Pick a name, a fur colour and a hat, then sneak in. Walk around the kitchen while everyone arrives.',
+  hostReady:n=>"You're the host. Start when everyone's here — "+n+(n>1?' mice':' mouse')+' ready.',
+  quickBtn:'Quick party — 5 random games',fullBtn:n=>'Full party — all '+n+' games, random order',just:n=>'Just '+n,
+  waitingFor:h=>'Waiting for '+h+' to start the party. Meanwhile, run around the kitchen!',theHost:'the host',changeMouse:'Change my mouse',mouse:'Mouse',
+  L_cheese:n=>n+' cheese',L_fin:k=>'Finished #'+k,L_pct:p=>p+'% of the way',L_grabs:(w,a)=>w+(w===1?' grab':' grabs')+' · avg '+a+' ms',
+  L_surv:l=>'Survived · '+l+(l>1?' lives':' life'),L_out:x=>'Out at '+dec1(x)+' s',L_tiles:n=>n+(n===1?' tile':' tiles'),
+  L_layers:(h,t)=>h+(h===1?' layer':' layers')+(t?' · toppled':''),L_last:'Last mouse standing',L_blew:k=>'Blew up in round '+k,
+  L_stay:'Stayed on the plate',L_fell:x=>'Fell off at '+dec1(x)+' s',L_points:n=>n+(n===1?' point':' points')
+},
+fr:{
+  connecting:'Connexion…',online:'En ligne',reconnecting:'Reconnexion…',soloNC:'Solo — non connecté',soloNoConn:'Solo — pas de connexion',noServer:'Serveur de jeu injoignable',
+  fs:'Plein écran',exitFs:'Quitter le plein écran',sound:on=>'Son : '+(on?'oui':'non'),quick5:'Partie rapide (5)',allGames:'Tous les jeux',
+  pick:'Choisis ta souris',name:'Pseudo',namePh:'Couinette',fur:'Pelage',hat:'Chapeau',sneak:'Se faufiler dans la cuisine',save:'Enregistrer ma souris',
+  rot:'Astuce : tourne ton téléphone en paysage pour une cuisine plus grande.',miceIn:'Souris dans la cuisine',menu:'Menu de la fête',partyOver:'Fête terminée',playing:'En jeu',cvLabel:'Cuisine du jeu',langLabel:'Langue',
+  hats:['Aucun','Chef','Nœud','Béret','Fête','Lunettes'],furN:i=>'Pelage '+i,
+  cn:['parts de fromage','cerises','œufs','cookies'],
+  grab:'CHOPE !',decoys:['CHOU !','CHOC !','CHUT !','CHOSE !','CHOPPÉ ?'],waitFor:'attends…',
+  freeze:'STOP !',bonk:'BONK',nobody:'Personne ne l’a eu !',tooEarly:'trop tôt',dropHint:'Espace / touche l’écran pour poser l’étage',fellOff:'Tu es tombé ! Regarde les autres…',
+  roundLook:r=>'Manche '+r+'/5 — regarde bien !',howMany:n=>'Combien '+(/^[aeiouyœéèh]/i.test(n)?'d’':'de ')+n+' ?',thereWere:(a,n)=>'Il y avait '+a+' '+n+' !',fastest:n=>'Le plus rapide : '+n+' (+1)',
+  haveMeatball:'Tu as la boulette — refile-la à quelqu’un !',sauced:n=>n+' s’est fait saucer !',achoo:'ATCHOUM !',dash:'FONCE',space:'Espace',item:'objet',
+  newer:'L’hôte a une version plus récente du jeu',reloadPlay:'Recharge la page (Ctrl+F5) pour jouer',watching:'Tu regardes — tu joueras au prochain jeu',
+  lobbyHostFs:'Tu es l’hôte — lance une partie avec les boutons en haut',lobbyHost:'Tu es l’hôte — lance la partie juste en dessous',lobbyWait:'Cours partout en attendant l’hôte',lobbyPick:'Choisis ta souris pour rejoindre',
+  round:r=>' · manche '+r+'/5',left:n=>' · '+n+' en jeu',out:'éliminé',hot:'CHAUD',pts:n=>n+' pts',
+  swat:'PAF !',slipped:'GLISSADE !',bumped:'BOUSCULÉ !',ouch:'AÏE !',pepperPress:'Poivre ! Appuie sur E',butterPress:'Beurre ! Appuie sur E',pepperBomb:'BOMBE DE POIVRE !',butterDown:'Beurre posé !',
+  caught:'PRIS !',snap:'CLAC !',bonkPop:'BONK !',outPop:'ÉLIMINÉ !',mega:'MÉGA ÉCLABOUSSURE !',perfect:'Parfait !',toppled:'RENVERSÉ !',splat:'SPLAT !',hotPop:'ÇA BRÛLE !',passed:'Refilée !',
+  updNeeded:'Mise à jour nécessaire',updText:'L’hôte joue à un jeu que ta version n’a pas. Recharge la page (Ctrl+F5) pour avoir la dernière version.',
+  gameOf:(a,b)=>'Jeu '+a+' sur '+b,midParty:'Tu as rejoint en pleine fête — tu joueras au prochain jeu.',getReady:'Prépare-toi…',results:'Résultats',
+  nextGame:'Prochain jeu dans un instant…',finalSoon:'Podium final dans un instant…',bigCheese:n=>'Le Grand Fromage, c’est '+n+' !',backLobby:'Retour au salon',waitHost:'En attente de l’hôte…',seePodium:'Voir le podium',
+  youTag:'toi',hostTag:'hôte',youParen:' (toi)',nobodyYet:'Personne pour l’instant — choisis ta souris pour rejoindre.',
+  verWarn:n=>'Tout le monde n’a pas la même version ('+n+'). Rechargez tous la page (Ctrl+F5).',
+  invite:'Invite tes potes',sendLink:'Envoie-leur ce lien — ceux qui l’ouvrent arrivent dans ta cuisine :',copy:'Copier le lien',copied:'Copié !',selCopy:'Sélectionne et copie',
+  shareRoom:'Partage cette page avec eux (bouton Partager de la page). Tous ceux qui l’ouvrent en étant connectés apparaissent ici en direct.',
+  practice:'Le multijoueur n’est pas connecté ici, tu es en mode entraînement. Demande au propriétaire de partager la page avec toi et ouvre-la en étant connecté.',
+  joinHint:'Choisis un pseudo, un pelage et un chapeau, puis faufile-toi. Balade-toi dans la cuisine pendant que tout le monde arrive.',
+  hostReady:n=>'Tu es l’hôte. Lance quand tout le monde est là — '+n+(n>1?' souris prêtes.':' souris prête.'),
+  quickBtn:'Partie rapide — 5 jeux au hasard',fullBtn:n=>'Grande fête — les '+n+' jeux, dans un ordre aléatoire',just:n=>'Juste '+n,
+  waitingFor:h=>'En attente de '+h+' pour lancer la fête. En attendant, cours dans la cuisine !',theHost:'l’hôte',changeMouse:'Changer ma souris',mouse:'Souris',
+  L_cheese:n=>n+(n>1?' fromages':' fromage'),L_fin:k=>'Arrivé '+k+(k===1?'er':'e'),L_pct:p=>p+' % du parcours',L_grabs:(w,a)=>w+(w>1?' prises':' prise')+' · moy. '+a+' ms',
+  L_surv:l=>'Survécu · '+l+(l>1?' vies':' vie'),L_out:x=>'Éliminé à '+dec1(x,1)+' s',L_tiles:n=>n+(n>1?' cases':' case'),
+  L_layers:(h,t)=>h+(h>1?' étages':' étage')+(t?' · renversé':''),L_last:'Dernière souris debout',L_blew:k=>'Explosé à la manche '+k,
+  L_stay:'Resté sur l’assiette',L_fell:x=>'Tombé à '+dec1(x,1)+' s',L_points:n=>n+(n>1?' points':' point')
+}};
+const GT={
+en:{
   rush:{name:'Cheese Rush',sh:'grab cheese, dash, pepper and butter your friends.',how:'Grab the most cheese (golden = 3). Dash into mice to knock their cheese loose. Pick up pepper (sneeze-stuns everyone around you) or butter (drop a slippery puddle). Dodge the cat paw!',ctl:'Move: arrows / WASD · Dash: Space or Shift · Item: E · Phone: hold to move, buttons bottom-right'},
   nap:{name:'Cat Nap',sh:'race while the cat sleeps, freeze when it wakes.',how:'Race to the cheese while the cat sleeps. When its eyes open, FREEZE — anyone caught moving goes back to the start.',ctl:'Run: hold Space · Phone: hold the screen'},
   trap:{name:'Trap Snap',sh:'fastest grab when it says GRAB!',how:'Five rounds. Grab the cheese the moment it says GRAB! Grab too early — or on a fake word — and the trap goes SNAP.',ctl:'Grab: Space or click · Phone: tap'},
-  sauce:{name:'Sauce Spill',sh:'paint the floor with your sauce, most tiles wins.',how:'Run around to splash your sauce on the floor tiles. Paint over other mice\'s sauce! Grab the sauce bottle for a giant splash.',ctl:'Move: arrows / WASD · Phone: hold where you want to go'},
+  sauce:{name:'Sauce Spill',sh:'paint the floor with your sauce, most tiles wins.',how:"Run around to splash your sauce on the floor tiles. Paint over other mice's sauce! Grab the sauce bottle for a giant splash.",ctl:'Move: arrows / WASD · Phone: hold where you want to go'},
   stack:{name:'Sandwich Stack',sh:'stack the sliding layers, tallest sandwich wins.',how:'Drop each sliding layer on your sandwich. Whatever hangs over gets chopped off — miss completely and it topples. Tallest sandwich wins.',ctl:'Drop: Space or click · Phone: tap'},
   hot:{name:'Hot Meatball',sh:'bump friends to pass the meatball before it blows.',how:'One mouse holds a sizzling meatball. Bump into another mouse to pass it. When it blows up, whoever holds it is out. Last mouse standing wins!',ctl:'Move: arrows / WASD · Phone: hold where you want to go'},
   sumo:{name:'Butter Sumo',sh:'shove friends off the buttered plate.',how:'The plate is buttered and slippery, and it keeps shrinking. Bump and dash into other mice to push them off. Last mouse on the plate wins!',ctl:'Move: arrows / WASD · Dash: Space · Phone: hold to move, DASH button'},
   count:{name:'Pantry Count',sh:'memorise the table, count the right food.',how:'Food appears on the table for 3 seconds, then gets covered. Answer how many of one food there were. Right answer = 1 point, fastest right answer = +1. Five rounds.',ctl:'Answer: keys 1–4 or click · Phone: tap an answer'},
   pans:{name:'Falling Pans',sh:'dodge the falling pans, last mouse standing.',how:'Pans, spoons and rolling pins tumble off the shelf. Watch the shadows and dodge. You have 3 lives — last mouse standing wins.',ctl:'Move: ← → / A D · Phone: hold where you want to go'}
-};
-const ORDER=['rush','nap','trap','pans','sauce','stack','hot','sumo','count'];
-const CNAMES=['cheese wedges','cherries','eggs','cookies'];
-const SAUCE=['#e2453c','#3b82f6','#22a35a','#f5a300','#8e44ad','#ff6fae','#14b8a6','#6b4226'];
-let SPL=null;
-const LAYERS=[['#e9b872','#b9813e'],['#ffc531','#c98f0a'],['#7cc95a','#3f8f2a'],['#e2453c','#9e2a24'],['#f4a3b4','#c06a80'],['#ffc531','#c98f0a'],['#8a5a3c','#5a3422']];
-const PTS=[5,3,2,1];
-const DECOYS=['GRAPE!','GRAVY!','GRATE!','CRAB!','GRUB!'];
+},
+fr:{
+  rush:{name:'Course au fromage',sh:'chope du fromage, fonce, poivre et beurre tes potes.',how:'Ramasse le plus de fromage (le doré vaut 3). Fonce dans les souris pour leur faire lâcher leur fromage. Ramasse du poivre (fait éternuer tout le monde autour de toi) ou du beurre (pose une flaque glissante). Évite la patte du chat !',ctl:'Bouger : flèches / ZQSD · Foncer : Espace ou Maj · Objet : E · Téléphone : maintiens pour bouger, boutons en bas à droite'},
+  nap:{name:'Le chat dort',sh:'cours pendant que le chat dort, fige-toi quand il se réveille.',how:'Cours jusqu’au fromage pendant que le chat dort. Quand il ouvre les yeux, NE BOUGE PLUS — toute souris prise en train de bouger repart au départ.',ctl:'Courir : maintiens Espace · Téléphone : maintiens l’écran'},
+  trap:{name:'Tapette express',sh:'chope le fromage le plus vite quand c’est écrit CHOPE !',how:'Cinq manches. Chope le fromage dès que c’est écrit CHOPE ! Trop tôt — ou sur un faux mot — et la tapette fait CLAC.',ctl:'Choper : Espace ou clic · Téléphone : touche l’écran'},
+  sauce:{name:'Guerre des sauces',sh:'peins le sol avec ta sauce, le plus de cases gagne.',how:'Cours partout pour éclabousser les cases avec ta sauce. Recouvre la sauce des autres ! Attrape la bouteille pour une méga éclaboussure.',ctl:'Bouger : flèches / ZQSD · Téléphone : maintiens là où tu veux aller'},
+  stack:{name:'Sandwich géant',sh:'empile les étages qui glissent, le plus haut gagne.',how:'Pose chaque étage qui glisse sur ton sandwich. Ce qui dépasse est coupé — rate complètement et tout s’écroule. Le sandwich le plus haut gagne.',ctl:'Poser : Espace ou clic · Téléphone : touche l’écran'},
+  hot:{name:'Boulette brûlante',sh:'bouscule tes potes pour refiler la boulette avant qu’elle explose.',how:'Une souris tient une boulette brûlante. Bouscule une autre souris pour la lui refiler. Quand elle explose, celle qui la tient est éliminée. La dernière souris debout gagne !',ctl:'Bouger : flèches / ZQSD · Téléphone : maintiens là où tu veux aller'},
+  sumo:{name:'Sumo au beurre',sh:'pousse tes potes hors de l’assiette beurrée.',how:'L’assiette est beurrée, ça glisse, et elle rétrécit. Bouscule et fonce dans les autres souris pour les faire tomber. La dernière souris sur l’assiette gagne !',ctl:'Bouger : flèches / ZQSD · Foncer : Espace · Téléphone : maintiens pour bouger, bouton FONCE'},
+  count:{name:'Inventaire express',sh:'mémorise la table, compte le bon aliment.',how:'De la nourriture apparaît sur la table pendant 3 secondes, puis elle est cachée. Dis combien il y avait d’un aliment. Bonne réponse = 1 point, la plus rapide = +1. Cinq manches.',ctl:'Répondre : touches 1–4 ou clic · Téléphone : touche une réponse'},
+  pans:{name:'Pluie de casseroles',sh:'esquive les casseroles qui tombent, le dernier debout gagne.',how:'Casseroles, cuillères et rouleaux à pâtisserie tombent de l’étagère. Surveille les ombres et esquive. Tu as 3 vies — la dernière souris debout gagne.',ctl:'Bouger : ← → / Q D · Téléphone : maintiens là où tu veux aller'}
+}};
+let LANG='en',GAMES=GT.en;
+const tr=(k,...a)=>{const v=S[LANG][k]!==undefined?S[LANG][k]:S.en[k];return typeof v==='function'?v(...a):(v===undefined?k:v)};
+// result labels travel as data (['cheese',7]) so every player reads them in their own language
+const lbl=l=>{if(!Array.isArray(l))return String(l==null?'':l);const f=S[LANG]['L_'+l[0]]||S.en['L_'+l[0]];return typeof f==='function'?f(...l.slice(1)):String(f||'')};
 const now=()=>performance.now();
 const rint=(a,b)=>Math.floor(a+Math.random()*(b-a+1));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -156,6 +240,7 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 
 let store={};try{store=JSON.parse(localStorage.getItem('mkparty1')||'{}')||{}}catch(e){}
 const save=()=>{try{localStorage.setItem('mkparty1',JSON.stringify(store))}catch(e){}};
+LANG=store.lang==='fr'||store.lang==='en'?store.lang:(/^fr\b/i.test(navigator.language||'')?'fr':'en');GAMES=GT[LANG];
 const P={}; // my presence (full)
 let pending={};
 const RND={x:1,y:1,vx:1,vy:1};
@@ -181,8 +266,8 @@ const SFX={
   swat(){beep(160,.12,'triangle',.08,-80)},
   win(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.16,'triangle',.07),i*110))}
 };
-$('#mute').textContent='Sound: '+(muted?'off':'on');
-$('#mute').onclick=()=>{muted=!muted;store.mu=muted;save();$('#mute').textContent='Sound: '+(muted?'off':'on');if(!ac)try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}};
+$('#mute').textContent=tr('sound',!muted);
+$('#mute').onclick=()=>{muted=!muted;store.mu=muted;save();$('#mute').textContent=tr('sound',!muted);if(!ac)try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}};
 
 /* ---------- drawing helpers ---------- */
 function shade(hex,a){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=a<0?0:255,p=Math.abs(a);r=Math.round(r+(f-r)*p);g=Math.round(g+(f-g)*p);b=Math.round(b+(f-b)*p);return`rgb(${r},${g},${b})`}
@@ -278,9 +363,9 @@ function drawTrap(x,y,state,t,word){
   if(state==='go'){ctx.fillStyle=`rgba(255,220,60,${.35+.2*Math.sin(t*20)})`;circ(50,-10,48);ctx.fill()}
   if(state!=='taken'){ctx.save();ctx.translate(50,-6);ctx.scale(1.4,1.4);drawCheeseShape(state==='go');ctx.restore()}
   ctx.restore();
-  if(state==='go')txt('GRAB!',x,y-110,64,'#ffc531',0,'#2b1a14');
-  else if(state==='fake')txt(word||'GRAPE!',x,y-110,64,'#ffc531',0,'#2b1a14');
-  else if(state==='wait')txt('wait for it…',x,y-104,28,'#fff',0,'rgba(43,26,20,.8)');
+  if(state==='go')txt(tr('grab'),x,y-110,64,'#ffc531',0,'#2b1a14');
+  else if(state==='fake')txt(typeof word==='number'?(tr('decoys')[word]||'?'):String(word||''),x,y-110,64,'#ffc531',0,'#2b1a14');
+  else if(state==='wait')txt(tr('waitFor'),x,y-104,28,'#fff',0,'rgba(43,26,20,.8)');
 }
 
 /* ---------- backgrounds ---------- */
@@ -315,26 +400,27 @@ function pansScene(c){
 }
 
 /* ---------- network ---------- */
-function setConn(ok,text){const e=$('#conn');e.className='pill '+(ok?'ok':'bad');e.textContent=text||(ok?'Online':'Offline')}
+let connSt=[false,'connecting',null];
+function setConn(ok,key,ms){connSt=[ok,key,ms];const e=$('#conn');e.className='pill '+(ok?'ok':'bad');e.textContent=tr(key)+(ok&&ms!=null?' · '+Math.round(ms)+' ms':'')}
 async function initNet(){
   let t0=now();while(!window.claude&&now()-t0<1200)await new Promise(r=>setTimeout(r,100));
   if(window.claude&&typeof window.claude.use==='function'){
     let room=null;try{room=await window.claude.use('room')}catch(e){}
     if(room)return roomNet(room);
-    setConn(false,'Solo — not connected');return null;
+    setConn(false,'soloNC');return null;
   }
   return relayNet();
 }
 function roomNet(room){
   const n={kind:'room',id:null,peers:[],set(p){room.presence(p).catch(()=>{})}};
-  room.onPeers(ch=>{const dn=Date.now(),pn=now();n.peers=ch.peers.filter(x=>x.kind==='viewer').map(x=>({id:x.peer,p:x.presence||{},me:x.sameTab,rt:pn-Math.max(0,dn-(x.updatedAt||dn))}));const m=ch.peers.find(x=>x.sameTab);if(m)n.id=m.peer},()=>setConn(false,'Solo — not connected'));
-  room.onConnection(c=>setConn(c,c?'Online':'Reconnecting…'),()=>setConn(false,'Solo — not connected'));
+  room.onPeers(ch=>{const dn=Date.now(),pn=now();n.peers=ch.peers.filter(x=>x.kind==='viewer').map(x=>({id:x.peer,p:x.presence||{},me:x.sameTab,rt:pn-Math.max(0,dn-(x.updatedAt||dn))}));const m=ch.peers.find(x=>x.sameTab);if(m)n.id=m.peer},()=>setConn(false,'soloNC'));
+  room.onConnection(c=>setConn(c,c?'online':'reconnecting'),()=>setConn(false,'soloNC'));
   return n;
 }
 const BROKERS=Array.isArray(window.MK_BROKERS)?window.MK_BROKERS:['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];
 function relayNet(){
   return new Promise(resolve=>{
-    const fail=()=>{setConn(false,'Solo — no connection');resolve(null)};
+    const fail=()=>{setConn(false,'soloNoConn');resolve(null)};
     const go=()=>{try{resolve(makeRelay())}catch(e){console.error(e);fail()}};
     if(window.mqtt)return go();
     const s=document.createElement('script');s.src='mqtt.min.js';s.onload=go;
@@ -350,7 +436,7 @@ function makeRelay(){
   const others={},clients=[],sentAt={};let seq=0,dirty=true,lastPub=0,lastMsg='',rtt=null;
   const n={kind:'relay',code,id,peers:[],mine:{},set(p){for(const k in p){if(p[k]===null)delete n.mine[k];else n.mine[k]=p[k]}dirty=true}};
   const rebuild=()=>{n.peers=[{id,p:n.mine,me:true},...Object.keys(others).map(k=>({id:k,p:others[k].p,me:false,rt:others[k].rt}))]};
-  const status=()=>{const ok=clients.some(c=>c.connected);setConn(ok,ok?('Online'+(rtt!=null?' · '+Math.round(rtt)+' ms':'')):'Connecting…')};
+  const status=()=>{const ok=clients.some(c=>c.connected);setConn(ok,ok?'online':'connecting',rtt)};
   const onMsg=(topic,buf)=>{
     const from=topic.slice(base.length);if(!/^[a-z0-9]{4,16}$/.test(from))return;
     if(from===id){const m=/^\{"s":(\d+)/.exec(typeof buf==='string'?buf:dec.decode(buf.subarray(0,24)));const t0=m&&sentAt[m[1]];if(t0){const r=performance.now()-t0;rtt=rtt==null?r:rtt*.8+r*.2;delete sentAt[m[1]]}return}
@@ -375,7 +461,7 @@ function makeRelay(){
   };
   setInterval(status,2000);
   addEventListener('pagehide',()=>{for(const c of clients){try{if(c.connected)c.publish(base+id,'',{qos:0})}catch(e){}}});
-  setTimeout(()=>{if(!clients.some(c=>c.connected))setConn(false,'Can\'t reach the game server')},12000);
+  setTimeout(()=>{if(!clients.some(c=>c.connected))setConn(false,'noServer')},12000);
   rebuild();
   return n;
 }
@@ -408,7 +494,7 @@ function refreshPeers(){
 const pres=id=>{const x=PEERS.find(p=>p.id===id);return x?x.p:null};
 // where a remote mouse is NOW: last position + its velocity × time since we heard from it (capped)
 function ppos(id){const x=PEERS.find(p=>p.id===id);if(!x)return null;const p=x.p;if(x.me||p.x==null)return p;const a=Math.min(.22,Math.max(0,(now()-(x.rt||now()))/1000));return Object.assign({},p,{x:p.x+(+p.vx||0)*a,y:p.y+(+p.vy||0)*a})}
-function info(id){const p=pres(id);if(p&&p.n)return{n:String(p.n).slice(0,12),c:clamp(p.c|0,0,7),h:clamp(p.h|0,0,5)};const m=G.nm&&G.nm[id];if(m)return{n:String(m[0]).slice(0,12),c:clamp(m[1]|0,0,7),h:clamp(m[2]|0,0,5),gone:true};return{n:'Mouse',c:0,h:0,gone:true}}
+function info(id){const p=pres(id);if(p&&p.n)return{n:String(p.n).slice(0,12),c:clamp(p.c|0,0,7),h:clamp(p.h|0,0,5)};const m=G.nm&&G.nm[id];if(m)return{n:String(m[0]).slice(0,12),c:clamp(m[1]|0,0,7),h:clamp(m[2]|0,0,5),gone:true};return{n:tr('mouse'),c:0,h:0,gone:true}}
 const tl=()=>G.tl==null?null:Math.max(0,G.tl-(isHost?0:now()-gAt));
 const inGame=()=>joined&&(G.pl||[]).includes(myId);
 
@@ -471,18 +557,18 @@ rush:{
       G.ch=G.ch.filter(c=>{if(Math.hypot(p.x-c[1],p.y-c[2])<40){G.gs[id]=(G.gs[id]|0)+c[3];return false}return true});
     }
     G.bu=G.bu.filter(b=>b[4]>0);
-    if(G.tl<=0)finish(G.pl.map(id=>[id,G.gs[id]|0,(G.gs[id]|0)+' cheese']));
+    if(G.tl<=0)finish(G.pl.map(id=>[id,G.gs[id]|0,['cheese',G.gs[id]|0]]));
   },
   cinit(){const i=G.pl.indexOf(myId),[x,y]=startPos(i,G.pl.length);setP({x:Math.round(x),y:Math.round(y),f:1,m:0,vx:0,vy:0,dh:null,us:null});Object.assign(L,{eaten:{},dc:0,uc:0,du:0,dr:0,dd:[1,0],inv:null})},
   cup(dt){
     const st=G.st&&G.st[myId],n=now();
-    if(st){setP({m:0,vx:0,vy:0,dh:null});L.du=0;if(!L.stunned){L.stunned=1;SFX.swat();pop(P.x,P.y-70,['SWAT!','ACHOO!','SLIPPED!','BUMPED!'][(G.sr||{})[myId]|0]||'OUCH!','#e2453c')}}
+    if(st){setP({m:0,vx:0,vy:0,dh:null});L.du=0;if(!L.stunned){L.stunned=1;SFX.swat();pop(P.x,P.y-70,[tr('swat'),tr('achoo'),tr('slipped'),tr('bumped')][(G.sr||{})[myId]|0]||tr('ouch'),'#e2453c')}}
     else{L.stunned=0;
       if(n<L.du){const sp=880,x=clamp(P.x+L.dd[0]*sp*dt,40,920),y=clamp(P.y+L.dd[1]*sp*dt,140,495);setP({x,y,m:1,f:L.dd[0]<0?-1:L.dd[0]>0?1:P.f,vx:Math.round(L.dd[0]*sp),vy:Math.round(L.dd[1]*sp)})}
       else{if(P.dh)setP({dh:null});moveFree(dt,40,920,140,495,280)}}
     for(const c of G.ch||[]){if(!L.eaten[c[0]]&&!st&&Math.hypot(P.x-c[1],P.y-c[2])<40){L.eaten[c[0]]=n;SFX.squeak();pop(c[1],c[2]-30,'+'+c[3],'#ffc531')}}
     if(n<L.du)for(const id of G.pl){if(id===myId||L.bk===L.dc)continue;const q=ppos(id);if(q&&q.x!=null&&!(G.st&&G.st[id])&&Math.hypot(q.x-P.x,q.y-P.y)<50){L.bk=L.dc;SFX.bonk()}}
-    const inv=(G.inv||{})[myId];if(inv!=null&&L.inv==null){SFX.go();pop(P.x,P.y-110,inv===0?'Pepper! Press E':'Butter! Press E','#fff')}L.inv=inv==null?null:inv;
+    const inv=(G.inv||{})[myId];if(inv!=null&&L.inv==null){SFX.go();pop(P.x,P.y-110,inv===0?tr('pepperPress'):tr('butterPress'),'#fff')}L.inv=inv==null?null:inv;
   },
   press(){
     if(!inGame()||G.ph!=='play'||G.gm!=='rush')return;const n=now();if(n<L.dr||(G.st&&G.st[myId]))return;
@@ -492,7 +578,7 @@ rush:{
   },
   use(){
     if(!inGame()||G.ph!=='play'||G.gm!=='rush'||(G.st&&G.st[myId]))return;const ty=(G.inv||{})[myId];if(ty==null)return;
-    L.uc++;setP({us:[G.id,L.uc]});if(ty===0){SFX.snap();pop(P.x,P.y-95,'PEPPER BOMB!','#fff')}else{SFX.squeak();pop(P.x,P.y-95,'Butter down!','#ffc531')}
+    L.uc++;setP({us:[G.id,L.uc]});if(ty===0){SFX.snap();pop(P.x,P.y-95,tr('pepperBomb'),'#fff')}else{SFX.squeak();pop(P.x,P.y-95,tr('butterDown'),'#ffc531')}
   },
   draw(t){
     paintBG('floor',floorScene);
@@ -502,7 +588,7 @@ rush:{
     for(const it of G.it||[])drawItem(it[3],it[1],it[2],t,true,1);
     const tn=now();for(const c of G.ch||[]){const e=L.eaten&&L.eaten[c[0]];if(!e||tn-e>700)drawCheese(c[1],c[2],c[3]>1,t)}
     drawPlayers(t,id=>{const p=id===myId?P:pres(id)||{};return{st:G.st&&G.st[id],dash:!!p.dh,hold:(G.inv||{})[id]}});
-    for(const f of G.fx||[]){const left=f[4]-age;if(left<=0)continue;if(f[3]===0)drawPepper(f[1],f[2],1-left/800);else{ctx.globalAlpha=left/500;star(f[1],f[2],14+(1-left/500)*14,'#ffcf2e');txt('BONK',f[1],f[2]-26,20,'#fff',0,'#2b1a14');ctx.globalAlpha=1}}
+    for(const f of G.fx||[]){const left=f[4]-age;if(left<=0)continue;if(f[3]===0)drawPepper(f[1],f[2],1-left/800);else{ctx.globalAlpha=left/500;star(f[1],f[2],14+(1-left/500)*14,'#ffcf2e');txt(tr('bonk'),f[1],f[2]-26,20,'#fff',0,'#2b1a14');ctx.globalAlpha=1}}
     for(const w0 of G.pw||[]){const w=[w0[0],w0[1],w0[2],w0[3]-age];if(w[3]<350){const lift=w[3]>0?(w[3]/350)*260:Math.min(260,(-w[3]/450)*260);drawPaw(w[1],w[2],lift)}}
     drawRushButtons(t);
     hud(t,GAMES.rush.name,id=>(G.gs&&G.gs[id]|0)+'');
@@ -521,12 +607,12 @@ nap:{
     }
     for(const id of G.pl){const p=pres(id);if(p&&p.pp===G.id&&p.pr>=1&&!G.fin.includes(id)&&!((HS.ign[id]||0)>HS.t)){G.fin.push(id);if(G.fin.length===1)G.tl=Math.min(G.tl,12000)}}
     const active=G.pl.filter(id=>pres(id));
-    if(active.every(id=>G.fin.includes(id))||G.tl<=0)finish(G.pl.map(id=>{const k=G.fin.indexOf(id),p=pres(id),pr=p&&p.pp===G.id?+p.pr||0:0;return[id,k>=0?100-k:pr*50,k>=0?'Finished #'+(k+1):Math.round(pr*100)+'% of the way']}));
+    if(active.every(id=>G.fin.includes(id))||G.tl<=0)finish(G.pl.map(id=>{const k=G.fin.indexOf(id),p=pres(id),pr=p&&p.pp===G.id?+p.pr||0:0;return[id,k>=0?100-k:pr*50,k>=0?['fin',k+1]:['pct',Math.round(pr*100)]]}));
   },
   cinit(){setP({pr:0,pp:G.id,m:0,f:1});L.cg=G.cg&&G.cg[myId]|0;L.lock=0;L.fin=0},
   cup(dt){
     const cg=G.cg&&G.cg[myId]|0;
-    if(cg>L.cg){L.cg=cg;L.lock=now()+900;setP({pr:0});SFX.snap();pop(lanePos(myId)[0]+0,lanePos(myId)[1]-70,'CAUGHT!','#e2453c')}
+    if(cg>L.cg){L.cg=cg;L.lock=now()+900;setP({pr:0});SFX.snap();pop(lanePos(myId)[0]+0,lanePos(myId)[1]-70,tr('caught'),'#e2453c')}
     const run=holding()&&now()>L.lock&&(P.pr||0)<1;
     const pr=Math.min(1,(P.pr||0)+(run?dt*.17:0));
     setP({pr,m:run?1:0});
@@ -539,7 +625,7 @@ nap:{
     const ids=G.pl||[];
     const rows=ids.map(id=>{const p=pres(id)||{},[x,y]=lanePos(id);const me=id===myId;const pr=me?P.pr||0:(p.pp===G.id?+p.pr||0:0);const d=smooth(id,90+pr*700,y);return{id,x:d.x,y,me,mv:me?P.m:p.m}}).sort((a,b)=>a.y-b.y);
     for(const r of rows){const i=info(r.id),caught=r.me&&now()<L.lock;drawMouse(r.x,r.y,i.c,i.h,{t:t+r.y,mv:r.mv&&!caught,f:1,sc:.9,ko:caught,al:i.gone?.4:1});drawName(r.x,r.y-62,i.n,r.me)}
-    if(G.cat===2&&inGame()&&P.m)txt('FREEZE!',480,120,56,'#fff',0,'#e2453c');
+    if(G.cat===2&&inGame()&&P.m)txt(tr('freeze'),480,120,56,'#fff',0,'#e2453c');
     hud(t,GAMES.nap.name,id=>{const k=(G.fin||[]).indexOf(id);return k>=0?'#'+(k+1):''});
   }
 },
@@ -549,10 +635,10 @@ trap:{
   host(dt){
     HS.ct-=dt;
     for(const id of G.pl){const p=pres(id);if(p&&Array.isArray(p.tr)&&p.tr[0]===G.id&&p.tr[1]===G.rd&&G.rts[id]==null&&G.s!=='show')G.rts[id]=Math.round(+p.tr[2]||0)}
-    if(G.s==='wait'||G.s==='fake'){if(HS.ct<=0){if(G.s==='wait'&&HS.fk){G.s='fake';G.wd=pick(DECOYS);HS.fk=false;HS.ct=950}else if(G.s==='fake'){G.s='wait';G.wd='';HS.ct=rint(800,2200)}else{G.s='go';HS.ct=2600}}}
+    if(G.s==='wait'||G.s==='fake'){if(HS.ct<=0){if(G.s==='wait'&&HS.fk){G.s='fake';G.wd=rint(0,4);HS.fk=false;HS.ct=950}else if(G.s==='fake'){G.s='wait';G.wd='';HS.ct=rint(800,2200)}else{G.s='go';HS.ct=2600}}}
     else if(G.s==='go'){const all=G.pl.every(id=>G.rts[id]!=null||!pres(id));if(HS.ct<=0||all){let best=null;for(const id of G.pl){const v=G.rts[id];if(v!=null&&v>=0&&(best==null||v<G.rts[best]))best=id}
       G.rw=best;if(best)G.wn[best]=(G.wn[best]|0)+1;for(const id of G.pl){const v=G.rts[id];HS.sum[id]=(HS.sum[id]||0)+(v!=null&&v>=0?v:3000)}G.s='show';HS.ct=2400}}
-    else if(G.s==='show'&&HS.ct<=0){if(G.rd>=5)finish(G.pl.map(id=>[id,(G.wn[id]|0)*1e6-(HS.sum[id]||0),(G.wn[id]|0)+((G.wn[id]|0)===1?' grab':' grabs')+' · avg '+Math.round((HS.sum[id]||0)/5)+' ms']));
+    else if(G.s==='show'&&HS.ct<=0){if(G.rd>=5)finish(G.pl.map(id=>[id,(G.wn[id]|0)*1e6-(HS.sum[id]||0),['grabs',G.wn[id]|0,Math.round((HS.sum[id]||0)/5)]]));
       else{G.rd++;G.s='wait';G.rts={};G.rw=null;HS.ct=rint(1600,4200);HS.fk=Math.random()<.45}}
   },
   cinit(){L.rd=0;L.goAt=0;L.pressed=0;L.my=null;setP({tr:null})},
@@ -565,7 +651,7 @@ trap:{
     let ms;if(G.s==='go'&&L.goRd===G.rd)ms=Math.round(now()-L.goAt);else if(G.s==='wait'||G.s==='fake')ms=-1;else return;
     L.pressed=G.rd+'-'+G.id;L.my=ms;setP({tr:[G.id,G.rd,ms]});
     const [x,y]=trapPos(myId);
-    if(ms<0){SFX.snap();pop(x,y-70,'SNAP!','#e2453c')}else{SFX.squeak();pop(x,y-70,ms+' ms','#ffc531')}
+    if(ms<0){SFX.snap();pop(x,y-70,tr('snap'),'#e2453c')}else{SFX.squeak();pop(x,y-70,ms+' ms','#ffc531')}
   },
   draw(t){
     paintBG('floor',floorScene);
@@ -574,11 +660,11 @@ trap:{
       const early=v!=null&&v<0,grabbed=v!=null&&v>=0;const k=grabbed?.35:0;const x=bx+(480-bx)*k,y=by+(250-by)*k*.6;
       drawMouse(x,y,i.c,i.h,{t:t+bx,f:bx<480?1:-1,flat:early,ko:early,st:early,mv:false,cheese:s==='show'&&G.rw===id,al:i.gone?.4:1});
       drawName(x,y-(early?40:62),i.n,me);
-      if(s==='show'&&v!=null)txt(v<0?'too early':v+' ms',x,y+22,16,v<0?'#e2453c':'#2b1a14',0,'#fff');
+      if(s==='show'&&v!=null)txt(v<0?tr('tooEarly'):v+' ms',x,y+22,16,v<0?'#e2453c':'#2b1a14',0,'#fff');
       if(s==='show'&&G.rw===id)txt('+1',x+34,y-90,30,'#ffc531',0,'#2b1a14');
     }
-    if(s==='show'&&!G.rw)txt('Nobody got it!',480,120,34,'#fff',0,'#2b1a14');
-    hud(t,GAMES.trap.name+' · round '+(G.rd||1)+'/5',id=>(G.wn&&G.wn[id]|0)+'');
+    if(s==='show'&&!G.rw)txt(tr('nobody'),480,120,34,'#fff',0,'#2b1a14');
+    hud(t,GAMES.trap.name+tr('round',G.rd||1),id=>(G.wn&&G.wn[id]|0)+'');
   }
 },
 pans:{
@@ -587,13 +673,13 @@ pans:{
     const st=id=>{const p=pres(id);if(!p)return{lv:0,at:0};if(Array.isArray(p.pd)&&p.pd[0]===G.id)return{lv:+p.pd[1]||0,at:+p.pd[2]||0};return{lv:3,at:0}};
     const alive=G.pl.filter(id=>st(id).lv>0).length;
     if(HS.end==null&&(G.tl<=0||alive===0||(G.pl.length>1&&alive<=1&&HS.t>2500)))HS.end=HS.t+1300;
-    if(HS.end!=null&&HS.t>=HS.end)finish(G.pl.map(id=>{const s=st(id);return[id,s.lv>0?1e6+s.lv*1000:s.at,s.lv>0?'Survived · '+s.lv+(s.lv>1?' lives':' life'):'Out at '+(s.at/1000).toFixed(1)+' s']}));
+    if(HS.end!=null&&HS.t>=HS.end)finish(G.pl.map(id=>{const s=st(id);return[id,s.lv>0?1e6+s.lv*1000:s.at,s.lv>0?['surv',s.lv]:['out',Math.round(s.at/100)/10]]}));
   },
   cinit(){const i=G.pl.indexOf(myId),n=G.pl.length;setP({x:Math.round(120+(n>1?i/(n-1):.5)*720),y:478,f:1,m:0,pd:[G.id,3,-1]});L.hz=genHz(G.seed);L.lv=3;L.inv=0;L.t0=now();L.hit=0},
   cup(dt){
     const e=now()-L.t0;
     if(L.lv>0){let vx=inputVec()[0];if(ptr.on){const dx=ptr.x-P.x;vx=Math.abs(dx)>10?Math.sign(dx):0}setP({x:clamp(P.x+vx*320*dt,30,930),y:478,f:vx<0?-1:vx>0?1:P.f,m:vx?1:0,vx:Math.round(vx*320),vy:0})}else setP({m:0,vx:0,vy:0});
-    for(;L.hit<L.hz.length&&L.hz[L.hit].t<=e;L.hit++){const h=L.hz[L.hit];if(L.lv>0&&e>L.inv&&Math.abs(P.x-h.x)<h.w/2+16){L.lv--;L.inv=e+1300;SFX.bonk();pop(P.x,P.y-80,L.lv?'BONK!':'OUT!','#e2453c');setP({pd:[G.id,L.lv,L.lv?-1:Math.round(e)]})}}
+    for(;L.hit<L.hz.length&&L.hz[L.hit].t<=e;L.hit++){const h=L.hz[L.hit];if(L.lv>0&&e>L.inv&&Math.abs(P.x-h.x)<h.w/2+16){L.lv--;L.inv=e+1300;SFX.bonk();pop(P.x,P.y-80,L.lv?tr('bonkPop'):tr('outPop'),'#e2453c');setP({pd:[G.id,L.lv,L.lv?-1:Math.round(e)]})}}
   },
   draw(t){
     paintBG('pans',pansScene);
@@ -602,7 +688,7 @@ pans:{
       if(e<h.t){ctx.fillStyle=`rgba(60,20,10,${.1+k*.4})`;el(h.x,482,h.w/2*(.5+k*.6),8+k*4);ctx.fill();if(h.t-e<340){const y=100+(1-(h.t-e)/340)*370;utensil(h.k,h.x,y,(h.t-e)/120)}}
       else if(e-h.t<700){ctx.globalAlpha=1-clamp((e-h.t-400)/300,0,1);utensil(h.k,h.x,470,0);ctx.globalAlpha=1}}
     drawPlayers(t,id=>{const me=id===myId;const p=me?P:pres(id)||{};const pd=Array.isArray(p.pd)&&p.pd[0]===G.id?p.pd:null;const dead=pd&&pd[1]<=0;return{ko:dead,flat:dead,al:dead?.5:(me&&e<L.inv&&Math.floor(e/100)%2?.45:1)}},true);
-    hud(t,GAMES.pans.name,id=>{const p=id===myId?P:pres(id)||{};const pd=Array.isArray(p.pd)&&p.pd[0]===G.id?p.pd:null;const lv=pd?pd[1]:3;return lv>0?'♥'.repeat(lv):'out'});
+    hud(t,GAMES.pans.name,id=>{const p=id===myId?P:pres(id)||{};const pd=Array.isArray(p.pd)&&p.pd[0]===G.id?p.pd:null;const lv=pd?pd[1]:3;return lv>0?'♥'.repeat(lv):tr('out')});
   }
 },
 sauce:{
@@ -616,13 +702,13 @@ sauce:{
       const c=clamp(Math.floor(p.x/60),0,15),r=clamp(Math.floor((p.y-120)/60),0,6),R=G.big[id]?1:0;
       for(let dr=-R;dr<=R;dr++)for(let dc=-R;dc<=R;dc++){const r2=r+dr,c2=c+dc;if(r2>=0&&r2<7&&c2>=0&&c2<16)gr[r2*16+c2]=String(i)}});
     G.gr=gr.join('');
-    if(G.tl<=0){const cnt=G.pl.map((id,i)=>G.gr.split(String(i)).length-1);finish(G.pl.map((id,i)=>[id,cnt[i],cnt[i]+' tiles']))}
+    if(G.tl<=0){const cnt=G.pl.map((id,i)=>G.gr.split(String(i)).length-1);finish(G.pl.map((id,i)=>[id,cnt[i],['tiles',cnt[i]]]))}
   },
   cinit(){const i=G.pl.indexOf(myId),[x,y]=startPos(i,G.pl.length);setP({x:Math.round(x),y:Math.round(y),f:1,m:0});L.paint={};L.big=0},
   cup(dt){
     const big=G.big&&G.big[myId];moveFree(dt,30,930,130,495,big?330:270);
     const c=clamp(Math.floor(P.x/60),0,15),r=clamp(Math.floor((P.y-120)/60),0,6);L.paint[r*16+c]=now();
-    if(big&&!L.big){L.big=1;SFX.squeak();pop(P.x,P.y-80,'MEGA SPLASH!','#ffc531')}if(!big)L.big=0;
+    if(big&&!L.big){L.big=1;SFX.squeak();pop(P.x,P.y-80,tr('mega'),'#ffc531')}if(!big)L.big=0;
   },
   draw(t){
     paintBG('floor',floorScene);
@@ -640,7 +726,7 @@ stack:{
   host(){
     const sk=id=>{const p=pres(id);return p&&Array.isArray(p.sk)&&p.sk[0]===G.id?p.sk:null};
     const done=G.pl.every(id=>!pres(id)||(sk(id)&&!sk(id)[2]));
-    if(G.tl<=0||done)finish(G.pl.map(id=>{const k=sk(id)||[0,0,1],h=k[1]|0;return[id,h*10+(k[2]?5:0),h+(h===1?' layer':' layers')+(k[2]?'':' · toppled')]}));
+    if(G.tl<=0||done)finish(G.pl.map(id=>{const k=sk(id)||[0,0,1],h=k[1]|0;return[id,h*10+(k[2]?5:0),['layers',h,k[2]?0:1]]}));
   },
   cinit(){L.ly=[{x:480,w:210}];L.mv={x:250+105,w:210,d:1};L.alive=1;L.cam=0;L.cut=null;L.fall=null;setP({sk:[G.id,0,1]})},
   cup(dt){
@@ -650,9 +736,9 @@ stack:{
   },
   press(){
     if(!inGame()||!L.ly||!L.alive)return;const top=L.ly[L.ly.length-1],m=L.mv,off=m.x-top.x;
-    if(Math.abs(off)<7){L.ly.push({x:top.x,w:Math.min(240,top.w+4)});pop(top.x,250,'Perfect!','#ffc531');SFX.go()}
+    if(Math.abs(off)<7){L.ly.push({x:top.x,w:Math.min(240,top.w+4)});pop(top.x,250,tr('perfect'),'#ffc531');SFX.go()}
     else{const l=Math.max(m.x-m.w/2,top.x-top.w/2),r=Math.min(m.x+m.w/2,top.x+top.w/2);
-      if(r-l<=4){L.alive=0;L.fall={x:m.x,w:m.w,i:L.ly.length,t:now()};SFX.bonk();pop(480,240,'TOPPLED!','#e2453c');setP({sk:[G.id,L.ly.length-1,0]});return}
+      if(r-l<=4){L.alive=0;L.fall={x:m.x,w:m.w,i:L.ly.length,t:now()};SFX.bonk();pop(480,240,tr('toppled'),'#e2453c');setP({sk:[G.id,L.ly.length-1,0]});return}
       const cw=m.w-(r-l);L.cut={x:off>0?r+cw/2:l-cw/2,w:cw,i:L.ly.length,t:now()};L.ly.push({x:(l+r)/2,w:r-l});SFX.squeak()}
     const nw=L.ly[L.ly.length-1].w,d=L.ly.length%2?1:-1;L.mv={x:d>0?230+nw/2:730-nw/2,w:nw,d};setP({sk:[G.id,L.ly.length-1,1]});
   },
@@ -674,7 +760,7 @@ stack:{
       if(L.alive)layer(L.mv.x,L.mv.w,L.ly.length);
       const i=info(myId);drawMouse(480+Math.min(170,L.ly[0].w/2+40),base+6,i.c,i.h,{t,f:-1,sc:1.1,ko:!L.alive});
       txt(String(L.ly.length-1),480,116,44,'#2b1a14',0,'#fff');
-      if(L.alive&&L.ly.length<3)txt('Space / tap to drop the layer',480,160,20,'#fff',0,'rgba(43,26,20,.85)');
+      if(L.alive&&L.ly.length<3)txt(tr('dropHint'),480,160,20,'#fff',0,'rgba(43,26,20,.85)');
     }
     hud(t,GAMES.stack.name,id=>{const p=id===myId?P:pres(id)||{};const sk=Array.isArray(p.sk)&&p.sk[0]===G.id?p.sk:null;return sk?String(sk[1])+(sk[2]?'':' ✗'):'0'});
   }
@@ -686,7 +772,7 @@ sumo:{
     const st=id=>{const p=pres(id);if(!p)return{a:0,t:0};if(Array.isArray(p.sm)&&p.sm[0]===G.id)return{a:p.sm[1]?1:0,t:+p.sm[2]||0};return{a:1,t:0}};
     const alive=G.pl.filter(id=>st(id).a).length;
     if(HS.end==null&&(G.tl<=0||alive===0||(G.pl.length>1&&alive<=1&&HS.t>2000)))HS.end=HS.t+1300;
-    if(HS.end!=null&&HS.t>=HS.end)finish(G.pl.map(id=>{const s=st(id);return[id,s.a?1e6:s.t,s.a?'Stayed on the plate':'Fell off at '+(s.t/1000).toFixed(1)+' s']}));
+    if(HS.end!=null&&HS.t>=HS.end)finish(G.pl.map(id=>{const s=st(id);return[id,s.a?1e6:s.t,s.a?['stay']:['fell',Math.round(s.t/100)/10]]}));
   },
   cinit(){const i=G.pl.indexOf(myId),n=G.pl.length,a=n>1?i/n*6.283:0,x=480+Math.cos(a)*(n>1?125:0),y=320+Math.sin(a)*(n>1?76:0);
     setP({x:Math.round(x),y:Math.round(y),f:Math.cos(a)>0?-1:1,m:0,vx:0,vy:0,sm:[G.id,1,0],dh:null});Object.assign(L,{v:[0,0],t0:now(),dr:0,du:0,boost:0,fall:0,hit:{},dc:0,seen:{}})},
@@ -705,7 +791,7 @@ sumo:{
     x=clamp(x+v[0]*dt,0,W);y=clamp(y+v[1]*dt,60,H);
     setP({x,y,f:v[0]<-20?-1:v[0]>20?1:P.f,m:sp>30?1:0,vx:Math.round(v[0]),vy:Math.round(v[1])});
     const R=GM.sumo.rad(),ex=(x-480)/R,ey=(y-320)/(R*.62);
-    if(ex*ex+ey*ey>1){L.fall=n;setP({sm:[G.id,0,Math.round(n-L.t0)],m:0,vx:0,vy:0});SFX.snap();pop(x,y-70,'SPLAT!','#e2453c')}
+    if(ex*ex+ey*ey>1){L.fall=n;setP({sm:[G.id,0,Math.round(n-L.t0)],m:0,vx:0,vy:0});SFX.snap();pop(x,y-70,tr('splat'),'#e2453c')}
   },
   press(){if(!inGame()||G.ph!=='play'||G.gm!=='sumo'||L.fall)return;const n=now();if(n<L.dr)return;
     let [vx,vy]=inputVec();if(ptr.on){const dx=ptr.x-P.x,dy=ptr.y-P.y,d=Math.hypot(dx,dy);if(d>12){vx=dx/d;vy=dy/d}}
@@ -725,9 +811,9 @@ sumo:{
       if(sm&&!sm[1]){const s0=L.seen[id]||(L.seen[id]=n),k=(n-s0)/700;return k>=1?{hide:true}:{sc:1-k,al:1-k,ko:true}}
       return{dash:!!p.dh}});
     if(inGame()&&!L.fall)drawDashBtn(1800);
-    if(inGame()&&L.fall)txt('You fell off! Watch the others…',480,130,24,'#fff',0,'#2b1a14');
+    if(inGame()&&L.fall)txt(tr('fellOff'),480,130,24,'#fff',0,'#2b1a14');
     const out=id=>{const p=id===myId?P:pres(id)||{};return Array.isArray(p.sm)&&p.sm[0]===G.id&&!p.sm[1]};
-    hud(t,GAMES.sumo.name+' · '+(G.pl||[]).filter(id=>!out(id)&&pres(id)).length+' left',id=>out(id)?'out':'');
+    hud(t,GAMES.sumo.name+tr('left',(G.pl||[]).filter(id=>!out(id)&&pres(id)).length),id=>out(id)?tr('out'):'');
   }
 },
 count:{
@@ -741,7 +827,7 @@ count:{
       for(const id of G.pl){const a=G.an[id];if(a&&a[0]===q.ans){HS.pts[id]=(HS.pts[id]|0)+1;HS.ms[id]=(HS.ms[id]|0)+a[1];if(best==null||a[1]<G.an[best][1])best=id}else HS.ms[id]=(HS.ms[id]|0)+7000}
       if(best)HS.pts[best]+=1;G.rw=best;G.s='reveal';HS.ct=3200}
     else if(G.s==='reveal'&&HS.ct<=0){
-      if(G.rd>=5)finish(G.pl.map(id=>[id,(HS.pts[id]|0)*1e6-(HS.ms[id]|0),(HS.pts[id]|0)+((HS.pts[id]|0)===1?' point':' points')]));
+      if(G.rd>=5)finish(G.pl.map(id=>[id,(HS.pts[id]|0)*1e6-(HS.ms[id]|0),['points',HS.pts[id]|0]]));
       else{G.rd++;G.s='show';G.sd=rint(1,1e9);G.an={};G.rw=null;HS.ct=3400}}
   },
   cinit(){Object.assign(L,{rd:0,askRd:0,askAt:0,my:null,q:null,qsd:0});setP({an:null})},
@@ -761,16 +847,16 @@ count:{
       for(const it of q.items){const y=140+(it.y-140)*sy;if(s==='reveal'&&it.k!==q.target)ctx.globalAlpha=.25;drawCItem(it.k,it.x,y,it.rot,t);ctx.globalAlpha=1}ctx.restore()}
     else{ctx.fillStyle='#4fb0e8';rr(80,140,800,250,22);ctx.fill();ctx.fillStyle='rgba(255,255,255,.35)';for(let x=80;x<880;x+=50)ctx.fillRect(x,140,25,250);for(let y=140;y<390;y+=50)ctx.fillRect(80,y,800,25);txt('?',480,265,110,'#fff',0,'#2b6f9c')}
     const r=G.rd||1;
-    if(s==='show')txt('Round '+r+'/5 — look closely!',480,112,28,'#fff',0,'#2b1a14');
-    else if(s==='ask'){txt('How many '+CNAMES[q.target]+'?',480,112,34,'#ffc531',0,'#2b1a14');drawCItem(q.target,170,112,0,t,.8);drawCItem(q.target,790,112,0,t,.8);
+    if(s==='show')txt(tr('roundLook',r),480,112,28,'#fff',0,'#2b1a14');
+    else if(s==='ask'){txt(tr('howMany',tr('cn')[q.target]),480,112,34,'#ffc531',0,'#2b1a14');drawCItem(q.target,170,112,0,t,.8);drawCItem(q.target,790,112,0,t,.8);
       const k=clamp(1-(now()-(L.askAt||now()))/7000,0,1);ctx.fillStyle='rgba(43,26,20,.6)';rr(280,400,400,10,5);ctx.fill();ctx.fillStyle=k<.3?'#e2453c':'#ffc531';rr(280,400,400*k,10,5);ctx.fill()}
-    else txt('There were '+q.ans+' '+CNAMES[q.target]+'!',480,112,32,'#fff',0,'#2b1a14');
+    else txt(tr('thereWere',q.ans,tr('cn')[q.target]),480,112,32,'#fff',0,'#2b1a14');
     if(s!=='show')for(let i=0;i<4;i++){const b=cbtn(i),v=q.ch[i],right=s==='reveal'&&v===q.ans,mine=L.my===i&&L.rd===G.rd;
       ctx.fillStyle=right?'#22a35a':(s==='reveal'&&mine)?'#e2453c':mine?'#ffc531':'#fff';ctx.strokeStyle='#2b1a14';ctx.lineWidth=mine?5:3;rr(b[0],b[1],b[2],b[3],16);ctx.fill();ctx.stroke();
       txt(String(v),b[0]+b[2]/2,b[1]+30,36,right||(s==='reveal'&&mine)?'#fff':'#2b1a14');
       if(s==='ask')txt(String(i+1),b[0]+18,b[1]+16,14,'rgba(43,26,20,.5)');
       if(s==='reveal'){const who=(G.pl||[]).filter(id=>G.an&&G.an[id]&&G.an[id][0]===v).map(id=>info(id).n);if(who.length)txt(who.join(', ').slice(0,22),b[0]+b[2]/2,b[1]+58,13,right?'#fff':'#2b1a14')}}
-    if(s==='reveal'&&G.rw)txt('Fastest: '+info(G.rw).n+' (+1)',480,372,22,'#ffc531',0,'#2b1a14');
+    if(s==='reveal'&&G.rw)txt(tr('fastest',info(G.rw).n),480,372,22,'#ffc531',0,'#2b1a14');
     hud(t,GAMES.count.name,id=>G.s==='ask'?(G.an&&G.an[id]?'✓':'…'):'');
   }
 },
@@ -778,7 +864,7 @@ hot:{
   init(){const al=G.pl.filter(id=>pres(id));Object.assign(G,{tl:null,hb:pick(al.length?al:G.pl),out:[],s:'play',hz:0,boom:null});Object.assign(HS,{fuse:rint(9000,14000),cd:1200})},
   host(dt){
     const alive=()=>G.pl.filter(id=>pres(id)&&!G.out.includes(id));
-    const end=()=>finish(G.pl.map(id=>{const k=G.out.indexOf(id);return[id,k<0?100:k,k<0?'Last mouse standing':'Blew up in round '+(k+1)]}));
+    const end=()=>finish(G.pl.map(id=>{const k=G.out.indexOf(id);return[id,k<0?100:k,k<0?['last']:['blew',k+1]]}));
     if(G.s==='play'){
       const al=alive();if(!al.length)return end();
       if(!al.includes(G.hb))G.hb=pick(al);
@@ -792,7 +878,7 @@ hot:{
   cup(dt){
     const out=(G.out||[]).includes(myId);
     if(G.s==='boom'&&L.s!=='boom'){L.boomAt=now();SFX.bonk();setTimeout(SFX.snap,90)}L.s=G.s;
-    if(G.hb!==L.hb){if(G.hb===myId&&G.s==='play'){pop(P.x,P.y-110,'HOT HOT HOT!','#e2453c');SFX.swat()}else if(L.hb===myId&&G.s==='play'){pop(P.x,P.y-110,'Passed!','#ffc531');SFX.squeak()}L.hb=G.hb}
+    if(G.hb!==L.hb){if(G.hb===myId&&G.s==='play'){pop(P.x,P.y-110,tr('hotPop'),'#e2453c');SFX.swat()}else if(L.hb===myId&&G.s==='play'){pop(P.x,P.y-110,tr('passed'),'#ffc531');SFX.squeak()}L.hb=G.hb}
     if(G.hb===myId&&G.s==='play'&&(G.hz|0)>=2&&now()-L.tk>((G.hz|0)>=3?250:500)){L.tk=now();SFX.tick()}
     if(out){setP({m:0});return}
     moveFree(dt,40,920,180,495,G.hb===myId?305:265);
@@ -802,9 +888,9 @@ hot:{
     const out=G.out||[],al=(G.pl||[]).filter(id=>!out.includes(id)&&pres(id)).length;
     drawPlayers(t,id=>out.includes(id)?{ko:true,flat:true,al:.35}:(G.s==='play'&&id===G.hb?{ring:'#e2453c'}:{}));
     if(G.s==='boom'&&G.boom)drawBoom(G.boom[0],G.boom[1]-30,(now()-(L.boomAt||now()))/1000);
-    if(G.s==='play'&&G.hb===myId&&inGame())txt('You have the meatball — bump someone!',480,130,24,'#fff',0,'#e2453c');
-    if(G.s==='boom'&&G.boom)txt(info(G.boom[2]).n+' got sauced!',480,130,30,'#fff',0,'#2b1a14');
-    hud(t,GAMES.hot.name+' · '+al+' left',id=>out.includes(id)?'out':(id===G.hb?'HOT':''));
+    if(G.s==='play'&&G.hb===myId&&inGame())txt(tr('haveMeatball'),480,130,24,'#fff',0,'#e2453c');
+    if(G.s==='boom'&&G.boom)txt(tr('sauced',info(G.boom[2]).n),480,130,30,'#fff',0,'#2b1a14');
+    hud(t,GAMES.hot.name+tr('left',al),id=>out.includes(id)?tr('out'):(id===G.hb?tr('hot'):''));
     if(G.s==='play'&&G.hb){const me=G.hb===myId,p=me?P:pres(G.hb);if(p&&p.x!=null){const d=me||!disp[G.hb]?{x:p.x,y:p.y}:disp[G.hb];drawMeatball(d.x,Math.max(70,d.y-96),G.hz|0,t)}}
   }
 }};
@@ -830,14 +916,14 @@ function drawItem(ty,x,y,t,floor,sc){ctx.save();ctx.translate(x,y+(floor?Math.si
   else{ctx.fillStyle='#fff';ctx.strokeStyle='#d8c8bd';rr(-19,-6,38,12,3);ctx.fill();ctx.stroke();ctx.fillStyle='#ffe27a';ctx.strokeStyle='#d9b040';rr(-14,-21,28,16,3);ctx.fill();ctx.stroke();ctx.fillStyle='#fff3b8';ctx.fillRect(-11,-19,11,3)}
   ctx.restore()}
 function drawButter(x,y){ctx.fillStyle='rgba(255,214,70,.8)';el(x,y,36,13);ctx.fill();ctx.fillStyle='rgba(255,243,184,.9)';el(x-9,y-3,11,3.5);ctx.fill();el(x+12,y+3,5,2);ctx.fill()}
-function drawPepper(x,y,k){const r=40+k*100;ctx.globalAlpha=Math.max(0,.75*(1-k));const q=rng(3);for(let i=0;i<14;i++){const a=q()*6.283,d=q()*r;ctx.fillStyle=i%3?'#b9ada3':'#8a7d72';circ(x+Math.cos(a)*d,y+Math.sin(a)*d*.75,18+q()*22);ctx.fill()}ctx.fillStyle='#2b1a14';for(let i=0;i<30;i++){const a=q()*6.283,d=q()*r*1.1;circ(x+Math.cos(a)*d,y+Math.sin(a)*d*.75,2);ctx.fill()}if(k<.6)txt('ACHOO!',x,y-20,34,'#fff',0,'#2b1a14');ctx.globalAlpha=1}
+function drawPepper(x,y,k){const r=40+k*100;ctx.globalAlpha=Math.max(0,.75*(1-k));const q=rng(3);for(let i=0;i<14;i++){const a=q()*6.283,d=q()*r;ctx.fillStyle=i%3?'#b9ada3':'#8a7d72';circ(x+Math.cos(a)*d,y+Math.sin(a)*d*.75,18+q()*22);ctx.fill()}ctx.fillStyle='#2b1a14';for(let i=0;i<30;i++){const a=q()*6.283,d=q()*r*1.1;circ(x+Math.cos(a)*d,y+Math.sin(a)*d*.75,2);ctx.fill()}if(k<.6)txt(tr('achoo'),x,y-20,34,'#fff',0,'#2b1a14');ctx.globalAlpha=1}
 function drawDashBtn(cd){const n=now(),rdy=n>=(L.dr||0);
   ctx.fillStyle=rdy?'rgba(255,197,49,.95)':'rgba(43,26,20,.72)';circ(DBTN[0],DBTN[1],DBTN[2]);ctx.fill();
   if(!rdy){const k=clamp(1-(L.dr-n)/cd,0,1);ctx.strokeStyle='#ffc531';ctx.lineWidth=6;ctx.beginPath();ctx.arc(DBTN[0],DBTN[1],DBTN[2]-4,-Math.PI/2,-Math.PI/2+k*Math.PI*2);ctx.stroke()}
-  txt('DASH',DBTN[0],DBTN[1]-5,18,rdy?'#2b1a14':'#fff');txt('Space',DBTN[0],DBTN[1]+15,13,rdy?'#2b1a14':'rgba(255,255,255,.8)')}
+  txt(tr('dash'),DBTN[0],DBTN[1]-5,18,rdy?'#2b1a14':'#fff');txt(tr('space'),DBTN[0],DBTN[1]+15,13,rdy?'#2b1a14':'rgba(255,255,255,.8)')}
 function drawRushButtons(t){if(!inGame())return;drawDashBtn(2500);
   const has=(G.inv||{})[myId];ctx.fillStyle=has!=null?'rgba(255,255,255,.95)':'rgba(43,26,20,.55)';circ(IBTN[0],IBTN[1],IBTN[2]);ctx.fill();
-  if(has!=null){ctx.strokeStyle='#ffc531';ctx.lineWidth=4;circ(IBTN[0],IBTN[1],IBTN[2]);ctx.stroke();drawItem(has,IBTN[0],IBTN[1]+12,t,false,.8)}else txt('item',IBTN[0],IBTN[1],14,'rgba(255,255,255,.75)');
+  if(has!=null){ctx.strokeStyle='#ffc531';ctx.lineWidth=4;circ(IBTN[0],IBTN[1],IBTN[2]);ctx.stroke();drawItem(has,IBTN[0],IBTN[1]+12,t,false,.8)}else txt(tr('item'),IBTN[0],IBTN[1],14,'rgba(255,255,255,.75)');
   txt('E',IBTN[0]+24,IBTN[1]+24,14,'#fff',0,'#2b1a14')}
 function drawMeatball(x,y,hz,t){const sh=hz*1.6*Math.sin(t*45);x+=sh;
   ctx.fillStyle=`rgba(255,80,40,${.15+hz*.12+Math.sin(t*(6+hz*6))*.06})`;circ(x,y,26+hz*4);ctx.fill();
@@ -848,7 +934,7 @@ function drawMeatball(x,y,hz,t){const sh=hz*1.6*Math.sin(t*45);x+=sh;
 function drawBoom(x,y,k){if(k>2.4)return;const r=30+Math.min(1,k*4)*90;ctx.globalAlpha=Math.max(0,1-k/2.4);
   ctx.fillStyle='#ffc531';circ(x,y,r);ctx.fill();ctx.fillStyle='#e58a3a';circ(x,y,r*.7);ctx.fill();ctx.fillStyle='#e2453c';circ(x,y,r*.42);ctx.fill();
   const rr2=rng(7);for(let i=0;i<12;i++){const a=rr2()*Math.PI*2,d=r*(1+rr2()*.6);circ(x+Math.cos(a)*d,y+Math.sin(a)*d*.7,6+rr2()*8);ctx.fill()}
-  txt('SPLAT!',x,y,46,'#fff',0,'#2b1a14');ctx.globalAlpha=1}
+  txt(tr('splat'),x,y,46,'#fff',0,'#2b1a14');ctx.globalAlpha=1}
 function genHz(seed){const r=rng(seed),a=[];let t=1600;while(t<62000){const q=r(),k=q<.2?2:q<.55?1:0;a.push({t,x:50+r()*860,k,w:[78,44,140][k]});t+=Math.max(230,980-t*.017)*(.55+r()*.9)}return a}
 function utensil(k,x,y,spin){ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(spin)*.4);ctx.lineCap='round';
   if(k===0){ctx.fillStyle='#3d3f46';el(0,0,36,11);ctx.fill();ctx.fillStyle='#5b5e68';el(0,-3,30,7);ctx.fill();ctx.strokeStyle='#2a1a14';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(34,0);ctx.lineTo(64,-6);ctx.stroke()}
@@ -877,7 +963,7 @@ let confetti=[];
 function drawPodium(t){
   paintBG('floor',floorScene);
   const all=finalRows(),rows=all.slice(0,3),places=[];all.forEach((r,i)=>places[i]=i>0&&r[1]===all[i-1][1]?places[i-1]:i+1);const pos=[[480,300,150],[310,340,110],[650,370,80]],cols=['#ffc531','#c7cdd4','#e58a3a'];
-  rows.forEach((r,k)=>{const [x,y,hgt]=pos[k];ctx.fillStyle=cols[k];rr(x-80,y,160,hgt+200,12);ctx.fill();ctx.strokeStyle='rgba(43,26,20,.4)';ctx.lineWidth=3;ctx.stroke();txt(String(places[k]),x,y+44,46,'#2b1a14');const i=info(r[0]);drawMouse(x,y,i.c,i.h,{t:t*1.3+k,sc:1.7,crown:places[k]===1,f:1,mv:k===0});drawName(x,y-120,i.n,r[0]===myId);txt(r[1]+' pts',x,y+86,22,'#2b1a14')});
+  rows.forEach((r,k)=>{const [x,y,hgt]=pos[k];ctx.fillStyle=cols[k];rr(x-80,y,160,hgt+200,12);ctx.fill();ctx.strokeStyle='rgba(43,26,20,.4)';ctx.lineWidth=3;ctx.stroke();txt(String(places[k]),x,y+44,46,'#2b1a14');const i=info(r[0]);drawMouse(x,y,i.c,i.h,{t:t*1.3+k,sc:1.7,crown:places[k]===1,f:1,mv:k===0});drawName(x,y-120,i.n,r[0]===myId);txt(tr('pts',r[1]),x,y+86,22,'#2b1a14')});
   if(confetti.length<120)confetti.push({x:Math.random()*W,y:-10,v:60+Math.random()*90,c:pick(['#e2453c','#ffc531','#4fb0e8','#7be08a','#fff']),r:Math.random()*6});
   for(const c of confetti){c.y+=c.v*fdt;c.r+=6*fdt;ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.r);ctx.fillStyle=c.c;ctx.fillRect(-4,-2,8,4);ctx.restore()}confetti=confetti.filter(c=>c.y<H+10);
 }
@@ -896,59 +982,59 @@ let lastCd=null;
 function renderCard(){
   const ov=$('#cardov'),c=$('#card');c.textContent='';
   const add=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;c.appendChild(e);return e};
-  if((G.ph==='intro'||G.ph==='res')&&!GAMES[G.gm]){add('h2','','Update needed');add('p','','The host is playing a game your version doesn\'t have. Reload this page (Ctrl+F5) to get the latest version.');ov.classList.add('on')}
-  else if(G.ph==='intro'){const g=GAMES[G.gm];add('div','k','Game '+((G.si|0)+1)+' of '+((G.seq||[]).length||1));add('h2','',g.name);add('p','',g.how);add('div','ctl',g.ctl);if(!inGame()&&joined)add('p','k','You joined mid-party — you\'ll play from the next game.');add('div','cd','').id='cd';ov.classList.add('on')}
-  else if(G.ph==='res'){add('div','k','Results');add('h2','',GAMES[G.gm].name);rankList(add('ul','rk'),(G.rk||[]).map(r=>({id:r[0],place:r[3],lb:r[1],pt:'+'+r[2]})));add('p','k',(G.si|0)+1<(G.seq||[]).length?'Next game coming up…':'Final podium coming up…');ov.classList.add('on')}
-  else if(G.ph==='final'){const rows=finalRows();const w=rows[0]?info(rows[0][0]).n:'Nobody';add('div','k','Party over');add('h2','','The Big Cheese is '+w+'!');let place=0;rankList(add('ul','rk'),rows.map((r,i)=>{if(i>0&&r[1]<rows[i-1][1])place=i;return{id:r[0],place:place+1,lb:'',pt:r[1]+' pts'}}));
+  if((G.ph==='intro'||G.ph==='res')&&!GAMES[G.gm]){add('h2','',tr('updNeeded'));add('p','',tr('updText'));ov.classList.add('on')}
+  else if(G.ph==='intro'){const g=GAMES[G.gm];add('div','k',tr('gameOf',(G.si|0)+1,(G.seq||[]).length||1));add('h2','',g.name);add('p','',g.how);add('div','ctl',g.ctl);if(!inGame()&&joined)add('p','k',tr('midParty'));add('div','cd','').id='cd';ov.classList.add('on')}
+  else if(G.ph==='res'){add('div','k',tr('results'));add('h2','',GAMES[G.gm].name);rankList(add('ul','rk'),(G.rk||[]).map(r=>({id:r[0],place:r[3],lb:lbl(r[1]),pt:'+'+r[2]})));add('p','k',(G.si|0)+1<(G.seq||[]).length?tr('nextGame'):tr('finalSoon'));ov.classList.add('on')}
+  else if(G.ph==='final'){const rows=finalRows();const w=rows[0]?info(rows[0][0]).n:'—';add('div','k',tr('partyOver'));add('h2','',tr('bigCheese',w));let place=0;rankList(add('ul','rk'),rows.map((r,i)=>{if(i>0&&r[1]<rows[i-1][1])place=i;return{id:r[0],place:place+1,lb:'',pt:tr('pts',r[1])}}));
     const row=add('div','row');row.style.marginTop='12px';row.style.justifyContent='flex-end';
-    if(isHost){const b=document.createElement('button');b.type='button';b.textContent='Back to the lobby';b.onclick=backToLobby;row.appendChild(b)}else{const s=document.createElement('span');s.className='k';s.textContent='Waiting for the host…';row.appendChild(s)}
-    const hide=document.createElement('button');hide.type='button';hide.className='alt';hide.textContent='See podium';hide.onclick=()=>ov.classList.remove('on');row.appendChild(hide);ov.classList.add('on')}
+    if(isHost){const b=document.createElement('button');b.type='button';b.textContent=tr('backLobby');b.onclick=backToLobby;row.appendChild(b)}else{const s=document.createElement('span');s.className='k';s.textContent=tr('waitHost');row.appendChild(s)}
+    const hide=document.createElement('button');hide.type='button';hide.className='alt';hide.textContent=tr('seePodium');hide.onclick=()=>ov.classList.remove('on');row.appendChild(hide);ov.classList.add('on')}
   else ov.classList.remove('on');
 }
-function rankList(ul,rows){for(const r of rows){const i=info(r.id),li=document.createElement('li');const a=document.createElement('span');a.className='pl';a.textContent='#'+r.place;const d=document.createElement('span');d.className='dot';d.style.background=FUR[i.c];const n=document.createElement('span');n.className='nm';n.textContent=i.n+(r.id===myId?' (you)':'');const l=document.createElement('span');l.className='lb';l.textContent=r.lb;const p=document.createElement('span');p.className='pt';p.textContent=r.pt;li.append(a,d,n,l,p);ul.appendChild(li)}}
+function rankList(ul,rows){for(const r of rows){const i=info(r.id),li=document.createElement('li');const a=document.createElement('span');a.className='pl';a.textContent='#'+r.place;const d=document.createElement('span');d.className='dot';d.style.background=FUR[i.c];const n=document.createElement('span');n.className='nm';n.textContent=i.n+(r.id===myId?tr('youParen'):'');const l=document.createElement('span');l.className='lb';l.textContent=r.lb;const p=document.createElement('span');p.className='pt';p.textContent=r.pt;li.append(a,d,n,l,p);ul.appendChild(li)}}
 
 let panelSig='';
 function renderPanel(force){
   {const hd=!(isFS()&&isHost&&joined&&G.ph==='lobby');$('#sstart').hidden=hd;$('#sall').hidden=hd}
-  const sig=JSON.stringify([JP.map(x=>[x.id,x.p.n,x.p.c,x.p.v]),hostId,myId,G.ph,G.gm,G.sc,isHost,joined,net&&net.kind]);
+  const sig=JSON.stringify([LANG,JP.map(x=>[x.id,x.p.n,x.p.c,x.p.v]),hostId,myId,G.ph,G.gm,G.sc,isHost,joined,net&&net.kind]);
   if(!force&&sig===panelSig)return;panelSig=sig;
   const ul=$('#plist');ul.textContent='';
-  if(!JP.length){const li=document.createElement('li');li.className='mut';li.textContent='Nobody yet — pick your mouse to join.';ul.appendChild(li)}
+  if(!JP.length){const li=document.createElement('li');li.className='mut';li.textContent=tr('nobodyYet');ul.appendChild(li)}
   for(const x of JP){const i=info(x.id),li=document.createElement('li');const d=document.createElement('span');d.className='dot';d.style.background=FUR[i.c];const n=document.createElement('span');n.textContent=i.n;
-    if(x.id===hostId){const t=document.createElement('span');t.className='tag';t.textContent='host';n.appendChild(t)}
-    if(x.me){const t=document.createElement('span');t.className='tag';t.textContent='you';n.appendChild(t)}
-    const s=document.createElement('span');s.className='sc';const v=(G.sc||{})[x.id];s.textContent=v?v+' pts':'';li.append(d,n,s);ul.appendChild(li)}
+    if(x.id===hostId){const t=document.createElement('span');t.className='tag';t.textContent=tr('hostTag');n.appendChild(t)}
+    if(x.me){const t=document.createElement('span');t.className='tag';t.textContent=tr('youTag');n.appendChild(t)}
+    const s=document.createElement('span');s.className='sc';const v=(G.sc||{})[x.id];s.textContent=v?tr('pts',v):'';li.append(d,n,s);ul.appendChild(li)}
   const old=JP.filter(x=>(+x.p.v||0)!==VER);
-  if(old.length){const w=document.createElement('li');w.className='mut';w.style.color='#e2453c';w.style.fontWeight='800';w.textContent='Not everyone has the same version ('+old.map(x=>info(x.id).n).join(', ')+'). Everyone should reload the page (Ctrl+F5).';ul.appendChild(w)}
+  if(old.length){const w=document.createElement('li');w.className='mut';w.style.color='#e2453c';w.style.fontWeight='800';w.textContent=tr('verWarn',old.map(x=>info(x.id).n).join(', '));ul.appendChild(w)}
   const inv=$('#inv');inv.textContent='';
-  const p1=document.createElement('p');p1.style.margin='0 0 6px';p1.style.fontWeight='800';p1.textContent='Invite your friends';inv.appendChild(p1);
+  const p1=document.createElement('p');p1.style.margin='0 0 6px';p1.style.fontWeight='800';p1.textContent=tr('invite');inv.appendChild(p1);
   const p2=document.createElement('p');p2.className='mut';p2.style.margin='0';
-  if(net&&net.kind==='relay'){p2.textContent='Send them this link — whoever opens it lands in your kitchen:';inv.appendChild(p2);const r=document.createElement('div');r.className='row';r.style.marginTop='8px';const code=document.createElement('code');code.textContent=location.href;const b=document.createElement('button');b.type='button';b.className='alt sm';b.textContent='Copy link';b.onclick=()=>{try{navigator.clipboard.writeText(location.href).then(()=>b.textContent='Copied!',()=>b.textContent='Select & copy')}catch(e){b.textContent='Select & copy'}};r.append(code,b);inv.appendChild(r)}
-  else if(net){p2.textContent='Share this page with them (Share button on the page). Everyone who opens it and is signed in shows up here live.';inv.appendChild(p2)}
-  else{p2.textContent='Multiplayer isn\'t connected in this view, so you\'re in practice mode. Ask the owner to share the page with you and open it signed in.';inv.appendChild(p2)}
+  if(net&&net.kind==='relay'){p2.textContent=tr('sendLink');inv.appendChild(p2);const r=document.createElement('div');r.className='row';r.style.marginTop='8px';const code=document.createElement('code');code.textContent=location.href;const b=document.createElement('button');b.type='button';b.className='alt sm';b.textContent=tr('copy');b.onclick=()=>{try{navigator.clipboard.writeText(location.href).then(()=>b.textContent=tr('copied'),()=>b.textContent=tr('selCopy'))}catch(e){b.textContent=tr('selCopy')}};r.append(code,b);inv.appendChild(r)}
+  else if(net){p2.textContent=tr('shareRoom');inv.appendChild(p2)}
+  else{p2.textContent=tr('practice');inv.appendChild(p2)}
   const ct=$('#ctrl');ct.textContent='';const tt=$('#ctitle');
   const btn=(label,fn,cls)=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(cls)b.className=cls;b.onclick=fn;return b};
   const para=(s,cls)=>{const e=document.createElement('p');e.className=cls||'mut';e.textContent=s;e.style.margin='0 0 10px';return e};
-  if(!joined){tt.textContent='Party menu';ct.append(para('Pick a name, a fur colour and a hat, then sneak in. Walk around the kitchen while everyone arrives.'))}
+  if(!joined){tt.textContent=tr('menu');ct.append(para(tr('joinHint')))}
   else if(G.ph==='lobby'){
-    tt.textContent='Party menu';
-    if(isHost){ct.append(para('You\'re the host. Start when everyone\'s here — '+JP.length+(JP.length>1?' mice':' mouse')+' ready.'));ct.append(btn('Quick party — 5 random games',()=>{if(isHost)hostStart(shuffle(ORDER).slice(0,5))}));const full=btn('Full party — all '+ORDER.length+' games, random order',()=>{if(isHost)hostStart(shuffle(ORDER))},'alt');full.style.marginLeft='8px';full.style.marginTop='8px';ct.append(full);const gr=document.createElement('div');gr.className='games';for(const k of ORDER)gr.append(btn('Just '+GAMES[k].name,()=>{if(isHost)hostStart([k])},'alt sm'));ct.append(gr)}
-    else{const h=hostId?info(hostId).n:'the host';ct.append(para('Waiting for '+h+' to start the party. Meanwhile, run around the kitchen!'))}
+    tt.textContent=tr('menu');
+    if(isHost){ct.append(para(tr('hostReady',JP.length)));ct.append(btn(tr('quickBtn'),()=>{if(isHost)hostStart(shuffle(ORDER).slice(0,5))}));const full=btn(tr('fullBtn',ORDER.length),()=>{if(isHost)hostStart(shuffle(ORDER))},'alt');full.style.marginLeft='8px';full.style.marginTop='8px';ct.append(full);const gr=document.createElement('div');gr.className='games';for(const k of ORDER)gr.append(btn(tr('just',GAMES[k].name),()=>{if(isHost)hostStart([k])},'alt sm'));ct.append(gr)}
+    else{const h=hostId?info(hostId).n:tr('theHost');ct.append(para(tr('waitingFor',h)))}
     const ul2=document.createElement('ul');ul2.className='mut';ul2.style.margin='12px 0 0';ul2.style.paddingLeft='18px';for(const k of ORDER){const li=document.createElement('li');li.textContent=GAMES[k].name+' — '+GAMES[k].sh;ul2.append(li)}ct.append(ul2);
   }else{
-    const g=GAMES[G.gm]||null;tt.textContent=G.ph==='final'?'Party over':(g?g.name:'Playing');
+    const g=GAMES[G.gm]||null;tt.textContent=G.ph==='final'?tr('partyOver'):(g?g.name:tr('playing'));
     if(g&&G.ph!=='final'){ct.append(para(g.how,''));const c=document.createElement('div');c.className='ctl';c.textContent=g.ctl;ct.append(c)}
-    if(isHost){const r=document.createElement('div');r.className='row';r.style.marginTop='14px';r.append(btn('Back to the lobby',backToLobby,'alt sm'));ct.append(r)}
+    if(isHost){const r=document.createElement('div');r.className='row';r.style.marginTop='14px';r.append(btn(tr('backLobby'),backToLobby,'alt sm'));ct.append(r)}
   }
-  const r2=document.createElement('div');r2.className='row';r2.style.marginTop='14px';if(joined)r2.append(btn('Change my mouse',openJoin,'alt sm'));ct.append(r2);
+  const r2=document.createElement('div');r2.className='row';r2.style.marginTop='14px';if(joined)r2.append(btn(tr('changeMouse'),openJoin,'alt sm'));ct.append(r2);
 }
 
 /* ---------- join ---------- */
 const nmI=$('#nm');nmI.value=look.n;
 function buildPick(){const f=$('#furs'),h=$('#hats');f.textContent='';h.textContent='';
-  FUR.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.className='sw';b.style.background=c;b.setAttribute('aria-label','Fur '+(i+1));b.setAttribute('aria-pressed',look.c===i);b.onclick=()=>{look.c=i;buildPick()};f.appendChild(b)});
-  HATS.forEach((n,i)=>{const b=document.createElement('button');b.type='button';b.className='hat';b.textContent=n;b.setAttribute('aria-pressed',look.h===i);b.onclick=()=>{look.h=i;buildPick()};h.appendChild(b)})}
-function openJoin(){buildPick();$('#joinov').classList.add('on');$('#joinbtn').textContent=joined?'Save my mouse':'Sneak into the kitchen'}
+  FUR.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.className='sw';b.style.background=c;b.setAttribute('aria-label',tr('furN',i+1));b.setAttribute('aria-pressed',look.c===i);b.onclick=()=>{look.c=i;buildPick()};f.appendChild(b)});
+  tr('hats').forEach((n,i)=>{const b=document.createElement('button');b.type='button';b.className='hat';b.textContent=n;b.setAttribute('aria-pressed',look.h===i);b.onclick=()=>{look.h=i;buildPick()};h.appendChild(b)})}
+function openJoin(){buildPick();$('#joinov').classList.add('on');$('#joinbtn').textContent=joined?tr('save'):tr('sneak')}
 $('#joinbtn').onclick=()=>{
   look.n=(nmI.value||'').replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁠-⁯]/g,'').trim().slice(0,12)||pick(['Squeaky','Nibbles','Brie','Pip','Crumbs','Gouda','Whiskers','Toast']);
   nmI.value=look.n;store.n=look.n;store.c=look.c;store.h=look.h;save();
@@ -965,7 +1051,7 @@ function swapCtx(c,fn){const saved=ctx;ctx=c;try{fn()}finally{ctx=saved}}
 /* ---------- full screen ---------- */
 const stage=$('#stage');
 const isFS=()=>stage.classList.contains('isfs');
-function fsUI(){$('#fsbtn').textContent=isFS()?'Exit full screen':'Full screen';const hd=!(isFS()&&isHost&&joined&&G.ph==='lobby');$('#sstart').hidden=hd;$('#sall').hidden=hd;resize()}
+function fsUI(){$('#fsbtn').textContent=isFS()?tr('exitFs'):tr('fs');const hd=!(isFS()&&isHost&&joined&&G.ph==='lobby');$('#sstart').hidden=hd;$('#sall').hidden=hd;resize()}
 function enterFS(){
   const on=()=>{stage.classList.add('isfs');document.body.style.overflow='hidden';fsUI();try{const o=screen.orientation;if(o&&o.lock)o.lock('landscape').catch(()=>{})}catch(e){}};
   const rq=stage.requestFullscreen||stage.webkitRequestFullscreen;
@@ -977,6 +1063,19 @@ const fsChange=()=>{if(!(document.fullscreenElement||document.webkitFullscreenEl
 document.addEventListener('fullscreenchange',fsChange);document.addEventListener('webkitfullscreenchange',fsChange);
 $('#fsbtn').onclick=()=>isFS()?exitFS():enterFS();$('#sfs').onclick=exitFS;
 $('#sstart').onclick=()=>{if(isHost&&G.ph==='lobby')hostStart(shuffle(ORDER).slice(0,5))};$('#sall').onclick=()=>{if(isHost&&G.ph==='lobby')hostStart(shuffle(ORDER))};
+
+/* ---------- language switch ---------- */
+function applyLang(){
+  document.documentElement.lang=LANG;GAMES=GT[LANG];
+  for(const e of document.querySelectorAll('[data-t]'))e.textContent=tr(e.dataset.t);
+  nmI.placeholder=tr('namePh');cv.setAttribute('aria-label',tr('cvLabel'));$('#langs').setAttribute('aria-label',tr('langLabel'));
+  $('#lg-en').setAttribute('aria-pressed',String(LANG==='en'));$('#lg-fr').setAttribute('aria-pressed',String(LANG==='fr'));
+  $('#mute').textContent=tr('sound',!muted);$('#fsbtn').textContent=isFS()?tr('exitFs'):tr('fs');setConn(...connSt);
+  buildPick();$('#joinbtn').textContent=joined?tr('save'):tr('sneak');
+  renderCard();renderPanel(true);
+}
+function setLang(l){if(l===LANG)return;LANG=l;store.lang=l;save();applyLang()}
+$('#lg-en').onclick=()=>setLang('en');$('#lg-fr').onclick=()=>setLang('fr');
 
 /* ---------- input ---------- */
 const GAMEKEYS=['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'];
@@ -1019,18 +1118,18 @@ function frame(){
   ctx.setTransform(s*dpr,0,0,s*dpr,ox*dpr,oy*dpr);
   ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);ctx.clip();
   try{
-    if(G.gm&&!GM[G.gm]&&G.ph!=='lobby'&&G.ph!=='final'){paintBG('floor',floorScene);txt('The host has a newer version of the game',480,230,30,'#fff',0,'#2b1a14');txt('Reload this page (Ctrl+F5) to play',480,280,24,'#ffc531',0,'#2b1a14')}
+    if(G.gm&&!GM[G.gm]&&G.ph!=='lobby'&&G.ph!=='final'){paintBG('floor',floorScene);txt(tr('newer'),480,230,30,'#fff',0,'#2b1a14');txt(tr('reloadPlay'),480,280,24,'#ffc531',0,'#2b1a14')}
     else if(G.ph==='play'&&GM[G.gm])GM[G.gm].draw(ts);
     else if(G.ph==='final')drawPodium(ts);
     else if(G.ph==='intro'&&G.gm==='nap'){paintBG('nap',napScene);drawCat(870,150,0,ts)}
     else if(G.ph==='intro'&&(G.gm==='pans'||G.gm==='stack')){paintBG('pans',pansScene)}
     else if(G.ph==='intro'&&(G.gm==='sumo'||G.gm==='count')){paintBG('table',tableScene)}
-    else{paintBG('floor',floorScene);drawPlayers(ts);if(G.ph==='lobby'){txt(joined?(isHost?(isFS()?'You\'re the host — start a party with the buttons at the top':'You\'re the host — start the party below'):'Run around while the host gets ready'):'Pick your mouse to join',480,130,22,'#fff',0,'rgba(43,26,20,.85)')}}
-    if(G.ph==='play'&&joined&&!inGame())txt('Watching — you\'ll play from the next game',480,H-60,20,'#fff',0,'rgba(43,26,20,.85)');
+    else{paintBG('floor',floorScene);drawPlayers(ts);if(G.ph==='lobby'){txt(joined?(isHost?(isFS()?tr('lobbyHostFs'):tr('lobbyHost')):tr('lobbyWait')):tr('lobbyPick'),480,130,22,'#fff',0,'rgba(43,26,20,.85)')}}
+    if(G.ph==='play'&&joined&&!inGame())txt(tr('watching'),480,H-60,20,'#fff',0,'rgba(43,26,20,.85)');
     drawFx();
   }catch(err){console.error(err)}
   ctx.restore();
-  if(G.ph==='intro'){const cd=$('#cd');if(cd){const r2=tl(),n=r2!=null&&r2<=3200?Math.max(1,Math.ceil(r2/1000)):null;const s2=n?String(n):'Get ready…';if(cd.textContent!==s2){cd.textContent=s2;if(n)SFX.tick()}}}
+  if(G.ph==='intro'){const cd=$('#cd');if(cd){const r2=tl(),n=r2!=null&&r2<=3200?Math.max(1,Math.ceil(r2/1000)):null;const s2=n?String(n):tr('getReady');if(cd.textContent!==s2){cd.textContent=s2;if(n)SFX.tick()}}}
   if($('#joinov').classList.contains('on'))drawPreview(ts);
   if(t-lastPanel>250){lastPanel=t;try{renderPanel(false)}catch(err){console.error(err)}}
 }
@@ -1048,9 +1147,10 @@ let ticking=false;
 try{const wb=new Blob(['setInterval(function(){postMessage(0)},66)'],{type:'text/javascript'});const wk=new Worker(URL.createObjectURL(wb));wk.onmessage=()=>{ticking=true;tick()};wk.onerror=()=>{if(!ticking){ticking=true;setInterval(tick,66)}};setTimeout(()=>{if(!ticking){ticking=true;setInterval(tick,66)}},1500)}catch(e){ticking=true;setInterval(tick,66)}
 
 window.__mk=()=>({x:P.x,y:P.y,sm:P.sm,vx:P.vx,ph:G.ph,gm:G.gm,cat:G.cat,s:G.s,rd:G.rd,cg:G.cg,fin:G.fin,pr:P.pr,rk:G.rk,sc:G.sc,host:isHost,lv:L.lv});
+applyLang();
 openJoin();
 requestAnimationFrame(frame);
-initNet().then(n=>{net=n;if(n){pending={};n.set(Object.assign({},P))}if(n&&n.kind==='room')setConn(true,'Online');refreshPeers();renderPanel(true)});
+initNet().then(n=>{net=n;if(n){pending={};n.set(Object.assign({},P))}if(n&&n.kind==='room')setConn(true,'online');refreshPeers();renderPanel(true)});
 }
 </script>
 </body>
