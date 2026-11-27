@@ -16,13 +16,14 @@ Keep the host's tab open: the host's browser runs the game. No accounts needed �
 - **Cat Nap** — race while the cat sleeps, freeze when it wakes.
 - **Trap Snap** — fastest grab when it says GRAB!, don't fall for fake words.
 - **Falling Pans** — dodge falling pans, last mouse standing.
-- **Sauce Spill** — paint the floor with your sauce, most tiles wins.
+- **Sauce Spill** — paint the floor, dash to steal the giant brush, pepper your rivals.
 - **Sandwich Stack** — stack the sliding layers, tallest sandwich wins.
 - **Hot Meatball** — bump friends to pass the meatball before it blows.
 - **Butter Sumo** — shove friends off a buttered, shrinking plate.
-- **Pantry Count** — memorise the table, count the right food.
+- **Pantry Count** — count the right food on a speeding conveyor belt.
+- **Chef's Recipe** — memorise the chef's recipe and repeat it in order (one more ingredient each round).
 
-Party modes: **Quick party** (5 random games) or **Full party** (all 9 games once, random order), then the final podium.
+Party modes: **Quick party** (5 random games) or **Full party** (all 10 games once, random order), then the final podium.
 
 Languages: English / French (flags in the header, remembered per player).
 
