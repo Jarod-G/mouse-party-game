@@ -12,7 +12,7 @@ Browser party games for friends: everyone is a mouse sneaking around a kitchen.
 Keep the host's tab open: the host's browser runs the game. No accounts needed — players connect through a free public relay (MQTT over WebSocket), so it works on any network.
 
 ## Games
-- **Cheese Rush** — grab the most cheese, dodge the cat paw.
+- **Cheese Rush** — grab the most cheese, dash into friends, throw pepper, drop butter, dodge the cat paw.
 - **Cat Nap** — race while the cat sleeps, freeze when it wakes.
 - **Trap Snap** — fastest grab when it says GRAB!, don't fall for fake words.
 - **Falling Pans** — dodge falling pans, last mouse standing.
@@ -20,4 +20,4 @@ Keep the host's tab open: the host's browser runs the game. No accounts needed �
 - **Sandwich Stack** — stack the sliding layers, tallest sandwich wins.
 - **Hot Meatball** — bump friends to pass the meatball before it blows.
 
-Controls: arrows / WASD / Space on a computer, touch on a phone (sideways is best).
+Controls: arrows / WASD / Space (+ E for items in Cheese Rush) on a computer, touch on a phone (sideways is best). Press F or the Full screen button for full screen.
