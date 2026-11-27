@@ -264,6 +264,7 @@ const SFX={
   go(){beep(880,.16,'triangle',.08)},
   tick(){beep(560,.06,'square',.035)},
   swat(){beep(160,.12,'triangle',.08,-80)},
+  whoosh(){beep(300,.16,'sawtooth',.035,900);beep(1200,.12,'sine',.03,-700)},
   win(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.16,'triangle',.07),i*110))}
 };
 $('#mute').textContent=tr('sound',!muted);
@@ -289,10 +290,14 @@ function drawHat(h,hx,hy){
 const SHD={};function shd(f,a){const k=f+a;return SHD[k]||(SHD[k]=shade(f,a))}
 function drawMouse(x,y,c,h,o){
   o=o||{};const fur=FUR[c]||FUR[0],dk=shd(fur,-.4),lt=shd(fur,.4),t=o.t||0,s=o.sc||1,f=o.f<0?-1:1;
+  // animation state: wa = how much it's walking (0..1, eased), ph = stride phase (advances with distance), dsh = dash strength (0..1)
+  const wa=o.wa!=null?o.wa:(o.mv?1:0),ph=o.ph!=null?o.ph:t*13,dsh=o.dk||0;
+  const hop=Math.abs(Math.sin(ph)),bob=hop*5.5*wa*(1-dsh)+dsh*2,land=(1-hop)*wa*(1-dsh);
+  const sx=1+land*.09-hop*wa*.04+dsh*.24+(1-wa)*Math.sin(t*2.4)*.012,sy=1-land*.1+hop*wa*.05-dsh*.2+(1-wa)*Math.sin(t*2.4+1)*.02;
+  const step=Math.sin(ph)*4.5*wa,wag=Math.sin(t*2.6)*4*(1-wa)+Math.sin(ph*.5)*7*wa-dsh*8;
   ctx.save();ctx.translate(x,y);ctx.globalAlpha=o.al==null?1:o.al;
-  ctx.fillStyle='rgba(60,25,15,.2)';el(0,1,26*s,7*s);ctx.fill();if(o.ring){ctx.strokeStyle=o.ring;ctx.lineWidth=5;el(0,1,30*s,10*s);ctx.stroke()}
-  ctx.scale(s*f,s*(o.flat?.42:1));
-  const mv=o.mv,bob=mv?Math.abs(Math.sin(t*16))*3:Math.sin(t*2.5)*.7,step=mv?Math.sin(t*16)*4:0,wag=Math.sin(t*(mv?10:3))*5;
+  ctx.fillStyle='rgba(60,25,15,.2)';el(0,1,26*s*(1-bob*.025)*(1+dsh*.2),7*s*(1-bob*.025));ctx.fill();if(o.ring){ctx.strokeStyle=o.ring;ctx.lineWidth=5;el(0,1,30*s,10*s);ctx.stroke()}
+  ctx.scale(s*f,s*(o.flat?.42:1));ctx.rotate(wa*.06*(1-dsh)+dsh*.2);ctx.scale(sx,sy);
   ctx.lineCap='round';ctx.lineJoin='round';
   ctx.strokeStyle='#e7949e';ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(-20,-10-bob);ctx.bezierCurveTo(-36,-8,-46,-22+wag,-36,-32+wag);ctx.stroke();
   ctx.fillStyle='#f0a7b0';el(-9+step,-1,6,3.2);ctx.fill();el(10-step,-1,6,3.2);ctx.fill();
@@ -308,7 +313,7 @@ function drawMouse(x,y,c,h,o){
   else{ctx.fillStyle='#1d1210';circ(21.5,hy-1,3);ctx.fill();ctx.fillStyle='#fff';circ(22.6,hy-2.2,1.1);ctx.fill()}
   ctx.fillStyle='rgba(240,110,130,.35)';circ(20,hy+5.5,3);ctx.fill();
   ctx.strokeStyle='rgba(40,25,20,.5)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(30,hy+3);ctx.lineTo(43,hy-1);ctx.moveTo(30,hy+4);ctx.lineTo(44,hy+4);ctx.moveTo(30,hy+5);ctx.lineTo(42,hy+9);ctx.stroke();
-  if(o.dash){ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=3;ctx.beginPath();for(const [dy,l] of [[-8,30],[-18,42],[-28,26]]){ctx.moveTo(-28,dy-bob);ctx.lineTo(-28-l,dy-bob)}ctx.stroke()}
+  if(dsh>.05){ctx.strokeStyle=`rgba(255,255,255,${.9*dsh})`;ctx.lineWidth=3.5;ctx.beginPath();for(const [dy,l] of [[-6,34],[-16,52],[-27,40],[-36,22]]){ctx.moveTo(-30,dy-bob);ctx.lineTo(-30-l*dsh,dy-bob)}ctx.stroke()}
   drawHat(o.crown?6:h,16,hy);
   if(o.cheese){ctx.save();ctx.translate(36,hy+8);ctx.scale(.6,.6);drawCheeseShape(false);ctx.restore()}
   ctx.restore();
@@ -574,7 +579,7 @@ rush:{
     if(!inGame()||G.ph!=='play'||G.gm!=='rush')return;const n=now();if(n<L.dr||(G.st&&G.st[myId]))return;
     let [vx,vy]=inputVec();if(ptr.on){const dx=ptr.x-P.x,dy=ptr.y-P.y,d=Math.hypot(dx,dy);if(d>12){vx=dx/d;vy=dy/d}}
     let m=Math.hypot(vx,vy);if(m<.1){vx=P.f||1;vy=0;m=1}
-    L.dd=[vx/m,vy/m];L.du=n+170;L.dr=n+2500;L.dc++;setP({dh:L.dc});beep(500,.12,'sawtooth',.04,700);
+    L.dd=[vx/m,vy/m];L.du=n+170;L.dr=n+2500;L.dc++;setP({dh:L.dc});
   },
   use(){
     if(!inGame()||G.ph!=='play'||G.gm!=='rush'||(G.st&&G.st[myId]))return;const ty=(G.inv||{})[myId];if(ty==null)return;
@@ -624,7 +629,7 @@ nap:{
     ctx.save();ctx.translate(840,500);ctx.scale(2.2,2.2);drawCheeseShape(true);ctx.restore();
     const ids=G.pl||[];
     const rows=ids.map(id=>{const p=pres(id)||{},[x,y]=lanePos(id);const me=id===myId;const pr=me?P.pr||0:(p.pp===G.id?+p.pr||0:0);const d=smooth(id,90+pr*700,y);return{id,x:d.x,y,me,mv:me?P.m:p.m}}).sort((a,b)=>a.y-b.y);
-    for(const r of rows){const i=info(r.id),caught=r.me&&now()<L.lock;drawMouse(r.x,r.y,i.c,i.h,{t:t+r.y,mv:r.mv&&!caught,f:1,sc:.9,ko:caught,al:i.gone?.4:1});drawName(r.x,r.y-62,i.n,r.me)}
+    for(const r of rows){const i=info(r.id),caught=r.me&&now()<L.lock,a=anim(r.id,r.x,r.y,1,null);drawMouse(r.x,r.y,i.c,i.h,{t:t+phase0(r.id),wa:caught?0:a.wa,ph:a.ph,f:1,sc:.9,ko:caught,al:i.gone?.4:1});drawName(r.x,r.y-62,i.n,r.me)}
     if(G.cat===2&&inGame()&&P.m)txt(tr('freeze'),480,120,56,'#fff',0,'#e2453c');
     hud(t,GAMES.nap.name,id=>{const k=(G.fin||[]).indexOf(id);return k>=0?'#'+(k+1):''});
   }
@@ -796,7 +801,7 @@ sumo:{
   press(){if(!inGame()||G.ph!=='play'||G.gm!=='sumo'||L.fall)return;const n=now();if(n<L.dr)return;
     let [vx,vy]=inputVec();if(ptr.on){const dx=ptr.x-P.x,dy=ptr.y-P.y,d=Math.hypot(dx,dy);if(d>12){vx=dx/d;vy=dy/d}}
     let m=Math.hypot(vx,vy);if(m<.1){vx=P.f||1;vy=0;m=1}
-    L.v[0]+=vx/m*430;L.v[1]+=vy/m*280;L.boost=n+380;L.du=n+260;L.dr=n+1800;L.dc++;setP({dh:L.dc});beep(500,.12,'sawtooth',.04,700)},
+    L.v[0]+=vx/m*430;L.v[1]+=vy/m*280;L.boost=n+380;L.du=n+260;L.dr=n+1800;L.dc++;setP({dh:L.dc})},
   tapAt(wx,wy){if(Math.hypot(wx-DBTN[0],wy-DBTN[1])<DBTN[2]+10){GM.sumo.press();return true}return false},
   draw(t){
     paintBG('table',tableScene);
@@ -944,12 +949,37 @@ function utensil(k,x,y,spin){ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(s
 function lanePos(id){const ids=G.pl||[],n=ids.length,i=Math.max(0,ids.indexOf(id));const gap=n>1?Math.min(56,260/(n-1)):0;const y0=380-gap*(n-1)/2;return[90,Math.round(y0+i*gap)+30]}
 function trapPos(id){const ids=G.pl||[],n=ids.length,i=Math.max(0,ids.indexOf(id));const a=n>1?Math.PI*(.12+.76*(i/(n-1))):Math.PI/2;return[480-Math.cos(a)*300,250+Math.sin(a)*210]}
 let fdt=1/60;function smooth(id,x,y){let d=disp[id];if(!d||Math.abs(d.x-x)>300||Math.abs(d.y-y)>300){d=disp[id]={x,y}}const k=Math.min(1,fdt*20);d.x+=(x-d.x)*k;d.y+=(y-d.y)*k;return d}
+const ANIM={};let dust=[];
+const phase0=id=>{let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))|0;return (h>>>0)%628/100};
+// tracks how fast a mouse really moves on screen, eases walk/idle and dash, spawns puffs
+function anim(id,x,y,f,dashKey){
+  const n=now(),dt=Math.min(.05,fdt||1/60);let a=ANIM[id];
+  if(!a||Math.abs(a.x-x)>220||Math.abs(a.y-y)>220){a=ANIM[id]={x,y,ph:phase0(id),wa:0,sp:0,dk:0,key:dashKey,hn:0,lp:0}}
+  const sp=Math.hypot(x-a.x,y-a.y)/dt;a.x=x;a.y=y;a.sp+=(Math.min(sp,1200)-a.sp)*Math.min(1,dt*14);
+  const moving=a.sp>28;a.wa+=((moving?1:0)-a.wa)*Math.min(1,dt*(moving?9:6));
+  a.ph+=Math.min(a.sp,420)*dt/16;
+  const back=-(f<0?-1:1);
+  const hn=Math.floor(a.ph/Math.PI);if(hn!==a.hn){a.hn=hn;if(a.sp>150&&a.wa>.6&&dust.length<160)dust.push({x:x+back*10,y:y,vx:back*20,vy:-6,r:3.5,g:16,life:.42,t:n,c:'255,255,255',al:.55})}
+  const dashing=dashKey!=null&&dashKey!==0&&dashKey!=='';
+  if(dashing&&dashKey!==a.key){a.key=dashKey;a.dk=1;for(let i=0;i<7;i++){const ang=Math.PI*(.75+Math.random()*.5);dust.push({x:x+back*8,y:y-4,vx:Math.cos(ang)*-back*(60+Math.random()*90),vy:-20-Math.random()*50,r:6+Math.random()*5,g:30,life:.55,t:n,c:'255,255,255',al:.9})}SFX.whoosh()}
+  if(!dashing)a.key=null;
+  a.dk=dashing?Math.min(1,a.dk+dt*12):Math.max(0,a.dk-dt*5);
+  if(a.dk>.3&&n-a.lp>28){a.lp=n;dust.push({x:x+back*14,y:y-2,vx:back*40,vy:-10,r:5,g:22,life:.38,t:n,c:'255,250,235',al:.8});
+    (a.tr||(a.tr=[])).push({x,y,t:n});}
+  if(a.tr)a.tr=a.tr.filter(p=>n-p.t<160);
+  return a;
+}
+function drawDust(){const n=now();dust=dust.filter(d=>n-d.t<d.life*1000);for(const d of dust){const k=(n-d.t)/(d.life*1000),e=k*d.life;ctx.fillStyle=`rgba(${d.c},${d.al*(1-k)})`;circ(d.x+d.vx*e,d.y+d.vy*e,d.r+d.g*k);ctx.fill()}}
 function drawPlayers(t,extra,lock){
   const ids=G.ph==='play'?(G.pl||[]):JP.map(x=>x.id);
   const rows=[];
   for(const id of ids){const me=id===myId;const p=me?P:pres(id);if(!p||p.x==null)continue;let d;if(me)d={x:p.x,y:p.y};else{const q=ppos(id);d=smooth(id,+q.x||0,+q.y||0)}rows.push({id,me,x:d.x,y:lock?478:d.y,p})}
   rows.sort((a,b)=>a.y-b.y);
-  for(const r of rows){const i=info(r.id),o=Object.assign({t:t+(r.x%7),mv:r.p.m,f:r.p.f,al:i.gone?.4:1},extra?extra(r.id):{});if(o.hide)continue;drawMouse(r.x,r.y,i.c,i.h,o);drawName(r.x,r.y-(o.flat?42:64),i.n,r.me);if(o.hold!=null)drawItem(o.hold,r.x,r.y-(o.flat?66:92),t,false,.75)}
+  const an={};for(const r of rows)an[r.id]=anim(r.id,r.x,r.y,r.p.f,r.p.dh);
+  drawDust();
+  for(const r of rows){const i=info(r.id),a=an[r.id],o=Object.assign({t:t+phase0(r.id),f:r.p.f,al:i.gone?.4:1,wa:a.wa,ph:a.ph,dk:a.dk},extra?extra(r.id):{});if(o.hide)continue;
+    if(a.dk>.2&&a.tr&&!o.flat){const n=now();for(const [age,g] of [[90,.16],[45,.3]]){let p=null;for(const q of a.tr)if(n-q.t>=age)p=q;if(p)drawMouse(p.x,p.y,i.c,i.h,Object.assign({},o,{ring:null,dk:0,al:(o.al==null?1:o.al)*g*a.dk}))}}
+    drawMouse(r.x,r.y,i.c,i.h,o);drawName(r.x,r.y-(o.flat?42:64),i.n,r.me);if(o.hold!=null)drawItem(o.hold,r.x,r.y-(o.flat?66:92),t,false,.75)}
 }
 function hud(t,title,val,colOf){
   ctx.font='700 22px Fredoka, sans-serif';ctx.fillStyle='rgba(43,26,20,.82)';rr(12,10,ctx.measureText(title).width+30,40,14);ctx.fill();
