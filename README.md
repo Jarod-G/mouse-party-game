@@ -19,5 +19,9 @@ Keep the host's tab open: the host's browser runs the game. No accounts needed �
 - **Sauce Spill** — paint the floor with your sauce, most tiles wins.
 - **Sandwich Stack** — stack the sliding layers, tallest sandwich wins.
 - **Hot Meatball** — bump friends to pass the meatball before it blows.
+- **Butter Sumo** — shove friends off a buttered, shrinking plate.
+- **Pantry Count** — memorise the table, count the right food.
+
+Party modes: **Quick party** (5 random games) or **Full party** (all 9 games once, random order), then the final podium.
 
 Controls: arrows / WASD / Space (+ E for items in Cheese Rush) on a computer, touch on a phone (sideways is best). Press F or the Full screen button for full screen.
