@@ -21,9 +21,10 @@ Keep the host's tab open: the host's browser runs the game. No accounts needed �
 - **Hot Meatball** — bump friends to pass the meatball before it blows.
 - **Butter Sumo** — shove friends off a buttered, shrinking plate.
 - **Pantry Count** — count the right food on a speeding conveyor belt.
+- **Cheese Maze** — find the cheese in a dark maze where you only see what your mouse sees; first finder scores most, 1 min 30 max.
 - **Chef's Recipe** — memorise the chef's recipe and repeat it in order (one more ingredient each round).
 
-Party modes: **Quick party** (5 random games) or **Full party** (all 10 games once, random order), then the final podium.
+Party modes: **Quick party** (5 random games) or **Full party** (all 11 games once, random order), then the final podium.
 
 Languages: English / French (flags in the header, remembered per player).
 
