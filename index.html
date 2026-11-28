@@ -945,7 +945,7 @@ maze:{
     for(const r of rows){const i=info(r.id),a=anim(r.id,r.x,r.y,r.p.f,null);drawMouse(r.x,r.y+9,i.c,i.h,{t:t+phase0(r.id),f:r.p.f,sc:.55,wa:a.wa,ph:a.ph,al:i.gone?.4:1,crown:fd[0]===r.id});
       ctx.font='700 12px Fredoka, sans-serif';const w=ctx.measureText(i.n).width+10;ctx.fillStyle=r.me?'#ffc531':'rgba(43,26,20,.8)';rr(r.x-w/2,r.y-34,w,16,8);ctx.fill();ctx.fillStyle=r.me?'#2b1a14':'#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(i.n,r.x,r.y-25.5)}
     const searching=inGame()&&!L.found&&!fd.includes(myId);
-    if(searching)drawDark(mzLight(m,P.x,P.y,240),P.x,P.y,240,t);
+    if(searching)drawDark(mzVis(m,P.x,P.y,250),P.x,P.y,250,t);
     hud(t,GAMES.maze.name,id=>{const k=fd.indexOf(id);return k>=0?'#'+(k+1):''});
   }
 },
@@ -1223,7 +1223,7 @@ function drawPreview(t){pctx.setTransform(1,0,0,1,0,0);pctx.clearRect(0,0,300,26
 function swapCtx(c,fn){const saved=ctx;ctx=c;try{fn()}finally{ctx=saved}}
 
 /* ---------- maze: generation, collision, line-of-sight light ---------- */
-const MZC=24,MZR=12,MZS=38,MZX=24,MZY=58,MZW=6,MR=10,MZG=4;
+const MZC=24,MZR=12,MZS=38,MZX=24,MZY=58,MZW=6,MR=10;
 let mzCache=null,darkC=null;
 function MZ(sd){
   if(mzCache&&mzCache.sd===sd)return mzCache;
@@ -1242,15 +1242,12 @@ function MZ(sd){
     if(w<MZR-1&&Sw[id(c,w)])rects.push([MZX+c*MZS-h,MZY+(w+1)*MZS-h,MZS+MZW,MZW])}
   const cr=Array.from({length:N},()=>[]);
   rects.forEach((R,k)=>{const c0=clamp(Math.floor((R[0]-MZX)/MZS),0,MZC-1),c1=clamp(Math.floor((R[0]+R[2]-MZX)/MZS),0,MZC-1),w0=clamp(Math.floor((R[1]-MZY)/MZS),0,MZR-1),w1=clamp(Math.floor((R[1]+R[3]-MZY)/MZS),0,MZR-1);for(let c=c0;c<=c1;c++)for(let w=w0;w<=w1;w++)cr[id(c,w)].push(k)});
-  const gw=Math.ceil(W/MZG),gh=Math.ceil(H/MZG),occ=new Uint8Array(gw*gh).fill(1);
-  for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){const px=x*MZG+MZG/2,py=y*MZG+MZG/2;if(px>MZX&&px<MZX+MZC*MZS&&py>MZY&&py<MZY+MZR*MZS)occ[x+y*gw]=0}
-  for(const R of rects)for(let y=Math.floor(R[1]/MZG);y<=Math.floor((R[1]+R[3])/MZG);y++)for(let x=Math.floor(R[0]/MZG);x<=Math.floor((R[0]+R[2])/MZG);x++)if(x>=0&&y>=0&&x<gw&&y<gh)occ[x+y*gw]=1;
   const ch=[Math.floor(r()*MZC),Math.floor(r()*MZR)],dist=new Int16Array(N).fill(-1),q=[id(...ch)];dist[q[0]]=0;
   for(let i=0;i<q.length;i++){const k=q[i],c=k%MZC,w=(k/MZC)|0,d=dist[k];
     const go=(nk,open)=>{if(open&&dist[nk]<0){dist[nk]=d+1;q.push(nk)}};
     if(c<MZC-1)go(k+1,!E[k]);if(c>0)go(k-1,!E[k-1]);if(w<MZR-1)go(k+MZC,!Sw[k]);if(w>0)go(k-MZC,!Sw[k-MZC])}
   let far=0;for(const d of dist)far=Math.max(far,d);
-  mzCache={sd,rects,cr,occ,gw,gh,dist,far,cheese:{x:MZX+(ch[0]+.5)*MZS,y:MZY+(ch[1]+.5)*MZS},img:null};
+  mzCache={sd,rects,cr,dist,far,cheese:{x:MZX+(ch[0]+.5)*MZS,y:MZY+(ch[1]+.5)*MZS},img:null};
   return mzCache;
 }
 function mzSpawn(m,sd,i){const r=rng((sd+(i+1)*7919)|0),min=Math.max(6,Math.floor(m.far*.45)),c=[];for(let k=0;k<m.dist.length;k++)if(m.dist[k]>=min)c.push(k);const k=c.length?c[Math.floor(r()*c.length)]:0;return{x:MZX+(k%MZC+.5)*MZS,y:MZY+(((k/MZC)|0)+.5)*MZS}}
@@ -1261,27 +1258,43 @@ function mzCollide(m,x,y){
         if(d<MR){if(d>.001){x=px+dx/d*MR;y=py+dy/d*MR}else{const l=x-R[0],rt=R[0]+R[2]-x,tp=y-R[1],bt=R[1]+R[3]-y,mn=Math.min(l,rt,tp,bt);if(mn===l)x=R[0]-MR;else if(mn===rt)x=R[0]+R[2]+MR;else if(mn===tp)y=R[1]-MR;else y=R[1]+R[3]+MR}}}}}
   return[clamp(x,MZX+MR,MZX+MZC*MZS-MR),clamp(y,MZY+MR,MZY+MZR*MZS-MR)];
 }
-// cast rays through the occupancy grid: the light stops at walls, so you see down corridors but not through them
-function mzLight(m,x,y,rad){const N=220,pts=new Float32Array(N*2);
-  for(let i=0;i<N;i++){const a=i/N*6.2832,dx=Math.cos(a),dy=Math.sin(a);let d=0;
-    while(d<rad){d+=3;const gx=((x+dx*d)/MZG)|0,gy=((y+dy*d)/MZG)|0;if(gx<0||gy<0||gx>=m.gw||gy>=m.gh||m.occ[gx+gy*m.gw]){d+=4;break}}
-    pts[i*2]=x+dx*d;pts[i*2+1]=y+dy*d}
-  return pts}
+// exact visibility polygon: rays aimed at every nearby wall corner (and a ring for the light's edge), each stopped at the first wall (ray/box slab test)
+function slab(x,y,dx,dy,R){let t0=-1e9,t1=1e9;
+  if(Math.abs(dx)<1e-9){if(x<R[0]||x>R[0]+R[2])return 1e9}else{let a=(R[0]-x)/dx,b=(R[0]+R[2]-x)/dx;if(a>b){const c=a;a=b;b=c}t0=Math.max(t0,a);t1=Math.min(t1,b)}
+  if(Math.abs(dy)<1e-9){if(y<R[1]||y>R[1]+R[3])return 1e9}else{let a=(R[1]-y)/dy,b=(R[1]+R[3]-y)/dy;if(a>b){const c=a;a=b;b=c}t0=Math.max(t0,a);t1=Math.min(t1,b)}
+  return t1>=t0&&t1>0?Math.max(t0,0):1e9}
+function mzVis(m,x,y,rad){
+  const near=[];for(const R of m.rects)if(!(R[0]>x+rad||R[0]+R[2]<x-rad||R[1]>y+rad||R[1]+R[3]<y-rad))near.push(R);
+  const angs=[];for(let i=0;i<96;i++)angs.push(i/96*6.2832-3.1416);
+  for(const R of near)for(const [cx,cy] of [[R[0],R[1]],[R[0]+R[2],R[1]],[R[0],R[1]+R[3]],[R[0]+R[2],R[1]+R[3]]]){const dx=cx-x,dy=cy-y;if(dx*dx+dy*dy<rad*rad*1.1){const a=Math.atan2(dy,dx);angs.push(a-2e-4,a+2e-4)}}
+  angs.sort((a,b)=>a-b);const pts=new Float32Array(angs.length*2),ext=new Float32Array(angs.length*2);
+  for(let i=0;i<angs.length;i++){const dx=Math.cos(angs[i]),dy=Math.sin(angs[i]);let t=rad;for(const R of near){const h=slab(x,y,dx,dy,R);if(h<t)t=h}
+    pts[i*2]=x+dx*t;pts[i*2+1]=y+dy*t;const e=t<rad?t+MZW+1.5:t;ext[i*2]=x+dx*e;ext[i*2+1]=y+dy*e}
+  // ext = the same polygon pushed into the walls it hits: used to light only the visible part of each wall
+  return{pts,ext,near};
+}
 function mzImage(m){if(m.img)return m.img;const c=document.createElement('canvas');c.width=W*2;c.height=H*2;const g=c.getContext('2d');g.scale(2,2);
   g.fillStyle='#2b1d17';g.fillRect(0,0,W,H);
-  for(let w=0;w<MZR;w++)for(let cc=0;cc<MZC;cc++){g.fillStyle=(cc+w)%2?'#ead4bf':'#f4e4d4';g.fillRect(MZX+cc*MZS,MZY+w*MZS,MZS,MZS)}
-  g.fillStyle='rgba(40,20,10,.22)';for(const R of m.rects)g.fillRect(R[0]+3,R[1]+4,R[2],R[3]);
-  g.fillStyle='#6b3e28';for(const R of m.rects)g.fillRect(R[0],R[1],R[2],R[3]);
-  g.fillStyle='#93603f';for(const R of m.rects)g.fillRect(R[0],R[1],R[2],Math.min(2.5,R[3]));
+  g.fillStyle='#efdcc6';g.fillRect(MZX,MZY,MZC*MZS,MZR*MZS);
+  g.strokeStyle='rgba(120,80,50,.08)';g.lineWidth=1;g.beginPath();for(let cc=1;cc<MZC;cc++){g.moveTo(MZX+cc*MZS,MZY);g.lineTo(MZX+cc*MZS,MZY+MZR*MZS)}for(let w=1;w<MZR;w++){g.moveTo(MZX,MZY+w*MZS);g.lineTo(MZX+MZC*MZS,MZY+w*MZS)}g.stroke();
+  g.fillStyle='rgba(40,20,10,.16)';for(const R of m.rects)g.fillRect(R[0]+2,R[1]+3,R[2],R[3]);
+  for(const R of m.rects)drawWall(g,R);
   return m.img=c}
-function drawDark(pts,x,y,rad,t){
-  if(!darkC){darkC=document.createElement('canvas');darkC.width=W;darkC.height=H}
-  const d=darkC.getContext('2d'),fl=rad*(1+Math.sin(t*7)*.012);
-  d.globalCompositeOperation='source-over';d.clearRect(0,0,W,H);d.fillStyle='#0c0705';d.fillRect(0,0,W,H);
-  d.globalCompositeOperation='destination-out';const g=d.createRadialGradient(x,y,14,x,y,fl);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(.55,'rgba(0,0,0,.92)');g.addColorStop(1,'rgba(0,0,0,0)');
-  d.fillStyle=g;d.beginPath();d.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)d.lineTo(pts[i],pts[i+1]);d.closePath();d.fill();d.globalCompositeOperation='source-over';
+function drawWall(g,R){g.fillStyle='#6b3e28';g.beginPath();g.roundRect(R[0],R[1],R[2],R[3],2);g.fill();g.fillStyle='#93603f';g.fillRect(R[0]+1,R[1]+1,R[2]-2,Math.min(2,R[3]-2))}
+function drawDark(v,x,y,rad,t){
+  const q=Math.max(1,Math.min(2.5,(cssW/W)*dpr)),cw=Math.round(W*q),ch=Math.round(H*q);
+  if(!darkC||darkC.width!==cw||darkC.height!==ch){darkC=document.createElement('canvas');darkC.width=cw;darkC.height=ch}
+  const d=darkC.getContext('2d'),fl=rad*(1+Math.sin(t*6)*.01),pts=v.pts;
+  d.setTransform(1,0,0,1,0,0);d.globalCompositeOperation='source-over';d.clearRect(0,0,cw,ch);d.fillStyle='#0c0705';d.fillRect(0,0,cw,ch);
+  d.setTransform(q,0,0,q,0,0);d.globalCompositeOperation='destination-out';
+  const g=d.createRadialGradient(x,y,10,x,y,fl);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(.5,'rgba(0,0,0,.94)');g.addColorStop(.8,'rgba(0,0,0,.55)');g.addColorStop(1,'rgba(0,0,0,0)');
+  d.fillStyle=g;d.beginPath();d.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)d.lineTo(pts[i],pts[i+1]);d.closePath();d.fill();
+  d.globalCompositeOperation='source-over';
+  d.save();d.beginPath();d.moveTo(v.ext[0],v.ext[1]);for(let i=2;i<v.ext.length;i+=2)d.lineTo(v.ext[i],v.ext[i+1]);d.closePath();d.clip();
+  for(const R of v.near){const dist=Math.hypot(x-clamp(x,R[0],R[0]+R[2]),y-clamp(y,R[1],R[1]+R[3]));if(dist>fl)continue;d.globalAlpha=Math.max(0,Math.min(1,1.15-dist/fl))**1.3;drawWall(d,R)}d.restore();d.globalAlpha=1;
   ctx.drawImage(darkC,0,0,W,H);
-  const w=ctx.createRadialGradient(x,y,0,x,y,fl*.7);w.addColorStop(0,'rgba(255,190,110,.12)');w.addColorStop(1,'rgba(255,190,110,0)');ctx.fillStyle=w;circ(x,y,fl*.7);ctx.fill();
+  ctx.save();ctx.beginPath();ctx.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)ctx.lineTo(pts[i],pts[i+1]);ctx.closePath();ctx.clip();
+  const w=ctx.createRadialGradient(x,y,0,x,y,fl*.75);w.addColorStop(0,'rgba(255,196,120,.16)');w.addColorStop(1,'rgba(255,196,120,0)');ctx.fillStyle=w;ctx.fillRect(x-fl,y-fl,fl*2,fl*2);ctx.restore();
 }
 
 /* ---------- full screen ---------- */
