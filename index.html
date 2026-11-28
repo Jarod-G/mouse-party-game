@@ -124,7 +124,7 @@ input[type=text]{font:700 16px Nunito,sans-serif;width:100%;padding:11px 12px;bo
 <script>
 {
 const $=s=>document.querySelector(s);
-const VER=7; // bump when games/protocol change so mismatched players get warned
+const VER=8; // bump when games/protocol change so mismatched players get warned
 if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.max(0,Math.min(+r||0,Math.abs(w)/2,Math.abs(h)/2));this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();return this};
 const W=960,H=540;
 const cv=$('#cv'),mainCtx=cv.getContext('2d');let ctx=mainCtx;
@@ -170,6 +170,7 @@ en:{
   L_layers:(h,t)=>h+(h===1?' layer':' layers')+(t?' · toppled':''),L_last:'Last mouse standing',L_blew:k=>'Blew up in round '+k,
   countThe:n=>'Count the '+n+'!',roundN:r=>' · round '+r,round4:r=>' · round '+r+'/4',watchRecipe:r=>'Round '+r+' — watch the recipe!',yourTurn:'Your turn! Repeat the recipe',outWatch:"You're out — watch the others",recipeWas:'The recipe was:',correct:'Correct!',wrong:'Wrong!',oops:'Oops!',yum:'Yum!',brushStolen:'BRUSH STOLEN!',
   L_recipe:n=>n+(n===1?' step':' steps')+' remembered',
+  sniff:'SNIFF',cold:'Cold…',warm:'Warm!',hot2:'Hot!!',
   foundIt:n=>n+' found the cheese!',youFound:'You found it! Whole map revealed',
   L_found:k=>'Found it #'+k,L_lost:'Lost in the maze',
   L_stay:'Stayed on the plate',L_fell:x=>'Fell off at '+dec1(x)+' s',L_points:n=>n+(n===1?' point':' points')
@@ -207,6 +208,7 @@ fr:{
   L_layers:(h,t)=>h+(h>1?' étages':' étage')+(t?' · renversé':''),L_last:'Dernière souris debout',L_blew:k=>'Explosé à la manche '+k,
   countThe:n=>'Compte les '+n+' !',roundN:r=>' · manche '+r,round4:r=>' · manche '+r+'/4',watchRecipe:r=>'Manche '+r+' — regarde la recette !',yourTurn:'À toi ! Refais la recette',outWatch:'Tu es éliminé — regarde les autres',recipeWas:'La recette était :',correct:'Bravo !',wrong:'Raté !',oops:'Oups !',yum:'Miam !',brushStolen:'PINCEAU VOLÉ !',
   L_recipe:n=>n+(n>1?' étapes retenues':' étape retenue'),
+  sniff:'FLAIRER',cold:'Froid…',warm:'Tiède !',hot2:'Brûlant !',
   foundIt:n=>n+' a trouvé le fromage !',youFound:'Trouvé ! Tu vois toute la carte',
   L_found:k=>'Trouvé '+k+(k===1?'er':'e'),L_lost:'Perdu dans le labyrinthe',
   L_stay:'Resté sur l’assiette',L_fell:x=>'Tombé à '+dec1(x,1)+' s',L_points:n=>n+(n>1?' points':' point')
@@ -221,7 +223,7 @@ en:{
   hot:{name:'Hot Meatball',sh:'bump friends to pass the meatball before it blows.',how:'One mouse holds a sizzling meatball. Bump into another mouse to pass it. When it blows up, whoever holds it is out. Last mouse standing wins!',ctl:'Move: arrows / WASD · Phone: hold where you want to go'},
   sumo:{name:'Butter Sumo',sh:'shove friends off the buttered plate.',how:'The plate is buttered and slippery, and it keeps shrinking. Bump and dash into other mice to push them off. Last mouse on the plate wins!',ctl:'Move: arrows / WASD · Dash: Space · Phone: hold to move, DASH button'},
   count:{name:'Pantry Count',sh:'count the right food on the conveyor belt.',how:'Food rolls past on a conveyor belt — count only the food you are asked for, then pick the number. Exact = 2 points, off by one = 1 point, fastest exact answer = +1. Four rounds, faster each time.',ctl:'Answer: keys 1–4 or click · Phone: tap an answer'},
-  maze:{name:'Cheese Maze',sh:'find the cheese in the dark maze.',how:'Everyone starts somewhere in a dark maze and only sees what their mouse sees. Find the cheese! The first to find it scores the most and sees the whole map. 1 min 30 max — no cheese, no points.',ctl:'Move: arrows / WASD · Phone: hold where you want to go'},
+  maze:{name:'Cheese Maze',sh:'find the cheese in the dark, sniff to know if you are close.',how:'Everyone starts at the same spot in a dark maze and only sees what their mouse sees. Find the cheese! Every 15 s you can sniff: a snowflake means far, a sun means close, a flame means very close. The first to find it scores the most and sees the whole map. 1 min 30 max — no cheese, no points.',ctl:'Move: arrows / WASD · Sniff: Space · Phone: hold to move, SNIFF button'},
   recipe:{name:"Chef's Recipe",sh:'memorise the recipe, repeat it in order.',how:'The chef shows a recipe, one ingredient at a time. Repeat it in the same order. Each round adds one ingredient. One mistake and you are out — the last chef standing wins!',ctl:'Answer: keys 1–6 or click · Phone: tap the ingredients'},
   pans:{name:'Falling Pans',sh:'dodge the falling pans, last mouse standing.',how:'Pans, spoons and rolling pins tumble off the shelf. Watch the shadows and dodge. You have 3 lives — last mouse standing wins.',ctl:'Move: ← → / A D · Phone: hold where you want to go'}
 },
@@ -234,7 +236,7 @@ fr:{
   hot:{name:'Boulette brûlante',sh:'bouscule tes potes pour refiler la boulette avant qu’elle explose.',how:'Une souris tient une boulette brûlante. Bouscule une autre souris pour la lui refiler. Quand elle explose, celle qui la tient est éliminée. La dernière souris debout gagne !',ctl:'Bouger : flèches / ZQSD · Téléphone : maintiens là où tu veux aller'},
   sumo:{name:'Sumo au beurre',sh:'pousse tes potes hors de l’assiette beurrée.',how:'L’assiette est beurrée, ça glisse, et elle rétrécit. Bouscule et fonce dans les autres souris pour les faire tomber. La dernière souris sur l’assiette gagne !',ctl:'Bouger : flèches / ZQSD · Foncer : Espace · Téléphone : maintiens pour bouger, bouton FONCE'},
   count:{name:'Inventaire express',sh:'compte le bon aliment sur le tapis roulant.',how:'La nourriture défile sur un tapis roulant — compte seulement l’aliment demandé, puis choisis le nombre. Exact = 2 points, à un près = 1 point, réponse exacte la plus rapide = +1. Quatre manches, de plus en plus rapides.',ctl:'Répondre : touches 1–4 ou clic · Téléphone : touche une réponse'},
-  maze:{name:'Labyrinthe au fromage',sh:'trouve le fromage dans le labyrinthe sombre.',how:'Tout le monde apparaît quelque part dans un labyrinthe sombre et ne voit que ce que voit sa souris. Trouve le fromage ! Le premier qui le trouve marque le plus de points et voit toute la carte. 1 min 30 max — pas de fromage, pas de points.',ctl:'Bouger : flèches / ZQSD · Téléphone : maintiens là où tu veux aller'},
+  maze:{name:'Labyrinthe au fromage',sh:'trouve le fromage dans le noir, flaire pour savoir si tu chauffes.',how:'Tout le monde part du même endroit dans un labyrinthe sombre et ne voit que ce que voit sa souris. Trouve le fromage ! Toutes les 15 s tu peux flairer : un flocon = loin, un soleil = proche, une flamme = tout près. Le premier qui le trouve marque le plus de points et voit toute la carte. 1 min 30 max — pas de fromage, pas de points.',ctl:'Bouger : flèches / ZQSD · Flairer : Espace · Téléphone : maintiens pour bouger, bouton FLAIRER'},
   recipe:{name:'La recette du chef',sh:'mémorise la recette, refais-la dans l’ordre.',how:'Le chef montre une recette, un ingrédient à la fois. Refais-la dans le même ordre. Chaque manche ajoute un ingrédient. Une erreur et tu es éliminé — le dernier chef debout gagne !',ctl:'Répondre : touches 1–6 ou clic · Téléphone : touche les ingrédients'},
   pans:{name:'Pluie de casseroles',sh:'esquive les casseroles qui tombent, le dernier debout gagne.',how:'Casseroles, cuillères et rouleaux à pâtisserie tombent de l’étagère. Surveille les ombres et esquive. Tu as 3 vies — la dernière souris debout gagne.',ctl:'Bouger : ← → / Q D · Téléphone : maintiens là où tu veux aller'}
 }};
@@ -926,7 +928,7 @@ maze:{
     if(HS.end==null&&(G.tl<=0||(act.length&&act.every(id=>G.fd.includes(id)))))HS.end=HS.t+1500;
     if(HS.end!=null&&HS.t>=HS.end)finish(G.pl.map(id=>{const k=G.fd.indexOf(id);return k>=0?[id,100-k,['found',k+1]]:[id,-1,['lost'],1]}));
   },
-  cinit(){const m=MZ(G.sd),sp=mzSpawn(m,G.sd,G.pl.indexOf(myId));setP({x:sp.x,y:sp.y,f:1,m:0,vx:0,vy:0,mz:null});Object.assign(L,{t0:now(),found:0,fdN:0})},
+  cinit(){const m=MZ(G.sd),sp=mzSpawn(m,G.sd,0),i=G.pl.indexOf(myId),n=G.pl.length,a=i/Math.max(1,n)*6.283,o=n>1?7:0;setP({x:sp.x+Math.cos(a)*o,y:sp.y+Math.sin(a)*o,f:1,m:0,vx:0,vy:0,mz:null,sn:null});Object.assign(L,{t0:now(),found:0,fdN:0,dr:0,snc:0,snf:{},mySn:null})},
   cup(dt){
     const m=MZ(G.sd);let [vx,vy]=inputVec();
     if(ptr.on){const dx=ptr.x-P.x,dy=ptr.y-P.y,d=Math.hypot(dx,dy);if(d>8){vx=dx/d;vy=dy/d}else vx=vy=0}
@@ -935,6 +937,14 @@ maze:{
     setP({x,y,f:vx<-.1?-1:vx>.1?1:(P.f||1),m:mv?1:0,vx:mv?Math.round((x-ox)/dt/10)*10:0,vy:mv?Math.round((y-oy)/dt/10)*10:0});
     if(!L.found&&Math.hypot(x-m.cheese.x,y-m.cheese.y)<22){L.found=1;setP({mz:[G.id,Math.round(now()-L.t0)]});SFX.win();pop(x,y-40,tr('youFound'),'#ffc531')}
   },
+  press(){
+    if(!inGame()||G.ph!=='play'||G.gm!=='maze'||L.found)return;const n=now();if(n<L.dr)return;
+    const m=MZ(G.sd),c=clamp(Math.floor((P.x-MZX)/MZS),0,MZC-1),w=clamp(Math.floor((P.y-MZY)/MZS),0,MZR-1),d=m.dist[c+w*MZC],lvl=d<=5?2:d<=12?1:0;
+    L.dr=n+15000;L.snc++;L.mySn={c:L.snc,lvl,t:n};setP({sn:[G.id,L.snc,lvl]});
+    if(lvl===0)beep(330,.28,'sine',.07,-140);else if(lvl===1)beep(620,.2,'triangle',.07,220);else{beep(900,.12,'square',.05,400);setTimeout(()=>beep(1250,.14,'square',.05,300),110)}
+    pop(P.x,P.y-84,[tr('cold'),tr('warm'),tr('hot2')][lvl],['#9ad4f5','#ffc531','#ff6a3d'][lvl]);
+  },
+  tapAt(wx,wy){if(Math.hypot(wx-DBTN[0],wy-DBTN[1])<DBTN[2]+10){GM.maze.press();return true}return false},
   draw(t){
     const m=MZ(G.sd||1),n=now();ctx.drawImage(mzImage(m),0,0,W,H);
     drawCheese(m.cheese.x,m.cheese.y+4,true,t);
@@ -943,9 +953,11 @@ maze:{
     const rows=[];for(const id of G.pl||[]){const me=id===myId,p=me?P:pres(id);if(!p||p.x==null)continue;const d=me?{x:p.x,y:p.y}:smooth(id,+ppos(id).x||0,+ppos(id).y||0);rows.push({id,me,x:d.x,y:d.y,p})}
     rows.sort((a,b)=>a.y-b.y);
     for(const r of rows){const i=info(r.id),a=anim(r.id,r.x,r.y,r.p.f,null);drawMouse(r.x,r.y+9,i.c,i.h,{t:t+phase0(r.id),f:r.p.f,sc:.55,wa:a.wa,ph:a.ph,al:i.gone?.4:1,crown:fd[0]===r.id});
-      ctx.font='700 12px Fredoka, sans-serif';const w=ctx.measureText(i.n).width+10;ctx.fillStyle=r.me?'#ffc531':'rgba(43,26,20,.8)';rr(r.x-w/2,r.y-34,w,16,8);ctx.fill();ctx.fillStyle=r.me?'#2b1a14':'#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(i.n,r.x,r.y-25.5)}
+      ctx.font='700 12px Fredoka, sans-serif';const w=ctx.measureText(i.n).width+10;ctx.fillStyle=r.me?'#ffc531':'rgba(43,26,20,.8)';rr(r.x-w/2,r.y-34,w,16,8);ctx.fill();ctx.fillStyle=r.me?'#2b1a14':'#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(i.n,r.x,r.y-25.5);const hn=!r.me&&mzHint(r.id,r.p);if(hn)drawHint(hn.lvl,r.x,Math.max(76,r.y-56),hn.k,t)}
     const searching=inGame()&&!L.found&&!fd.includes(myId);
     if(searching)drawDark(mzVis(m,P.x,P.y,250),P.x,P.y,250,t);
+    {const hn=inGame()&&mzHint(myId,P);if(hn)drawHint(hn.lvl,P.x,Math.max(76,P.y-56),hn.k,t)}
+    if(searching)drawDashBtn(15000,tr('sniff'));
     hud(t,GAMES.maze.name,id=>{const k=fd.indexOf(id);return k>=0?'#'+(k+1):''});
   }
 },
@@ -1066,10 +1078,10 @@ function drawItem(ty,x,y,t,floor,sc){ctx.save();ctx.translate(x,y+(floor?Math.si
   ctx.restore()}
 function drawButter(x,y){ctx.fillStyle='rgba(255,214,70,.8)';el(x,y,36,13);ctx.fill();ctx.fillStyle='rgba(255,243,184,.9)';el(x-9,y-3,11,3.5);ctx.fill();el(x+12,y+3,5,2);ctx.fill()}
 function drawPepper(x,y,k){const r=40+k*100;ctx.globalAlpha=Math.max(0,.75*(1-k));const q=rng(3);for(let i=0;i<14;i++){const a=q()*6.283,d=q()*r;ctx.fillStyle=i%3?'#b9ada3':'#8a7d72';circ(x+Math.cos(a)*d,y+Math.sin(a)*d*.75,18+q()*22);ctx.fill()}ctx.fillStyle='#2b1a14';for(let i=0;i<30;i++){const a=q()*6.283,d=q()*r*1.1;circ(x+Math.cos(a)*d,y+Math.sin(a)*d*.75,2);ctx.fill()}if(k<.6)txt(tr('achoo'),x,y-20,34,'#fff',0,'#2b1a14');ctx.globalAlpha=1}
-function drawDashBtn(cd){const n=now(),rdy=n>=(L.dr||0);
+function drawDashBtn(cd,lab){lab=lab||tr('dash');const n=now(),rdy=n>=(L.dr||0);
   ctx.fillStyle=rdy?'rgba(255,197,49,.95)':'rgba(43,26,20,.72)';circ(DBTN[0],DBTN[1],DBTN[2]);ctx.fill();
   if(!rdy){const k=clamp(1-(L.dr-n)/cd,0,1);ctx.strokeStyle='#ffc531';ctx.lineWidth=6;ctx.beginPath();ctx.arc(DBTN[0],DBTN[1],DBTN[2]-4,-Math.PI/2,-Math.PI/2+k*Math.PI*2);ctx.stroke()}
-  txt(tr('dash'),DBTN[0],DBTN[1]-5,18,rdy?'#2b1a14':'#fff');txt(tr('space'),DBTN[0],DBTN[1]+15,13,rdy?'#2b1a14':'rgba(255,255,255,.8)')}
+  txt(lab,DBTN[0],DBTN[1]-5,lab.length>5?14:18,rdy?'#2b1a14':'#fff');txt(tr('space'),DBTN[0],DBTN[1]+15,13,rdy?'#2b1a14':'rgba(255,255,255,.8)')}
 function drawRushButtons(t,cd){if(!inGame())return;drawDashBtn(cd||2500);
   const has=(G.inv||{})[myId];ctx.fillStyle=has!=null?'rgba(255,255,255,.95)':'rgba(43,26,20,.55)';circ(IBTN[0],IBTN[1],IBTN[2]);ctx.fill();
   if(has!=null){ctx.strokeStyle='#ffc531';ctx.lineWidth=4;circ(IBTN[0],IBTN[1],IBTN[2]);ctx.stroke();drawItem(has,IBTN[0],IBTN[1]+12,t,false,.8)}else txt(tr('item'),IBTN[0],IBTN[1],14,'rgba(255,255,255,.75)');
@@ -1129,7 +1141,7 @@ function hud(t,title,val,colOf){
   ctx.font='700 22px Fredoka, sans-serif';ctx.fillStyle='rgba(43,26,20,.82)';rr(12,10,ctx.measureText(title).width+30,40,14);ctx.fill();
   txt(title,26,31,22,'#fff','left');
   const r=tl();if(r!=null){const s=Math.ceil(r/1000);ctx.fillStyle=s<=5?'#e2453c':'#ffc531';rr(W-96,10,84,40,14);ctx.fill();txt(s+'s',W-54,31,24,s<=5?'#fff':'#2b1a14')}
-  if(val){let x=12;const y=H-38;for(const id of (G.pl||[])){const i=info(id),v=val(id);const label=i.n+(v?'  '+v:'');ctx.font='700 15px Fredoka, sans-serif';const w=ctx.measureText(label).width+34;if(x+w>(G.ph==='play'&&(G.gm==='rush'||G.gm==='sauce'||G.gm==='sumo')?W-(G.gm==='sumo'?130:230):W-10))break;ctx.fillStyle='rgba(43,26,20,.78)';rr(x,y,w,28,14);ctx.fill();ctx.fillStyle=colOf?colOf((G.pl||[]).indexOf(id)):FUR[i.c];circ(x+14,y+14,7);ctx.fill();ctx.fillStyle=id===myId?'#ffc531':'#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(label,x+26,y+15);x+=w+6}}
+  if(val){let x=12;const y=H-38;for(const id of (G.pl||[])){const i=info(id),v=val(id);const label=i.n+(v?'  '+v:'');ctx.font='700 15px Fredoka, sans-serif';const w=ctx.measureText(label).width+34;if(x+w>(G.ph==='play'&&(G.gm==='rush'||G.gm==='sauce'||G.gm==='sumo'||G.gm==='maze')?W-(G.gm==='sumo'||G.gm==='maze'?130:230):W-10))break;ctx.fillStyle='rgba(43,26,20,.78)';rr(x,y,w,28,14);ctx.fill();ctx.fillStyle=colOf?colOf((G.pl||[]).indexOf(id)):FUR[i.c];circ(x+14,y+14,7);ctx.fill();ctx.fillStyle=id===myId?'#ffc531':'#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(label,x+26,y+15);x+=w+6}}
 }
 function pop(x,y,s,col){fx.push({x,y,s,col,t:now()})}
 function drawFx(){const n=now();fx=fx.filter(f=>n-f.t<1100);for(const f of fx){const k=(n-f.t)/1100;ctx.globalAlpha=1-k;txt(f.s,f.x,f.y-k*40,30,f.col,0,'#2b1a14');ctx.globalAlpha=1}}
@@ -1147,7 +1159,7 @@ function finalRows(){const ids=new Set([...(G.pl||[]),...Object.keys(G.sc||{})])
 function onPhase(){
   L={pid:G.id};
   if(G.ph==='play'&&inGame()&&GM[G.gm])GM[G.gm].cinit();
-  if(G.ph==='lobby'||G.ph==='final'){if(P.y==null||P.y<150||P.y>515)setP({x:rint(200,760),y:rint(220,460),m:0});setP({pd:null,tr:null,pr:null,pp:null,sk:null,dh:null,us:null,sm:null,an:null,rc:null,mz:null})}
+  if(G.ph==='lobby'||G.ph==='final'){if(P.y==null||P.y<150||P.y>515)setP({x:rint(200,760),y:rint(220,460),m:0});setP({pd:null,tr:null,pr:null,pp:null,sk:null,dh:null,us:null,sm:null,an:null,rc:null,mz:null,sn:null})}
   if(G.ph==='res'&&G.rk&&G.rk[0]&&G.rk[0][0]===myId)SFX.win();
   if(G.ph==='final'){confetti=[];SFX.win()}
   renderCard();renderPanel(true);
@@ -1281,6 +1293,21 @@ function mzImage(m){if(m.img)return m.img;const c=document.createElement('canvas
   for(const R of m.rects)drawWall(g,R);
   return m.img=c}
 function drawWall(g,R){g.fillStyle='#6b3e28';g.beginPath();g.roundRect(R[0],R[1],R[2],R[3],2);g.fill();g.fillStyle='#93603f';g.fillRect(R[0]+1,R[1]+1,R[2]-2,Math.min(2,R[3]-2))}
+// sniff hint above a mouse: 0 = snowflake (far), 1 = sun (close), 2 = flame (very close)
+function mzHint(id,p){const s=L.snf||(L.snf={});let e;
+  if(id===myId)e=L.mySn;else{const sn=Array.isArray(p.sn)&&p.sn[0]===G.id?p.sn:null;e=s[id];if(sn&&(!e||e.c!==sn[1]))e=s[id]={c:sn[1],lvl:sn[2]|0,t:now()}}
+  if(!e)return null;const k=(now()-e.t)/2600;return k>=0&&k<1?{lvl:clamp(e.lvl|0,0,2),k}:null}
+function drawHint(lvl,x,y,k,t){
+  const a=k<.08?k/.08:k>.8?(1-k)/.2:1,sc=k<.12?.5+k/.12*.7:1.2-Math.min(.2,(k-.12)*.4);
+  ctx.save();ctx.globalAlpha=Math.max(0,a);ctx.translate(x,y-Math.min(1,k*4)*6);ctx.scale(sc,sc);
+  ctx.fillStyle='rgba(255,255,255,.95)';circ(0,0,17);ctx.fill();ctx.strokeStyle=['#7cc4f0','#ffb703','#e2453c'][lvl];ctx.lineWidth=3;ctx.stroke();
+  ctx.lineCap='round';
+  if(lvl===0){ctx.rotate(t*.8);ctx.strokeStyle='#3d9ad6';ctx.lineWidth=2.4;for(let i=0;i<6;i++){const an=i*Math.PI/3,c=Math.cos(an),s=Math.sin(an);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(c*11,s*11);ctx.moveTo(c*6.5-s*3.5,s*6.5+c*3.5);ctx.lineTo(c*9,s*9);ctx.lineTo(c*6.5+s*3.5,s*6.5-c*3.5);ctx.stroke()}}
+  else if(lvl===1){ctx.rotate(t*.6);ctx.fillStyle='#ffc531';circ(0,0,6.5);ctx.fill();ctx.strokeStyle='#f59e0b';ctx.lineWidth=2.6;for(let i=0;i<8;i++){const an=i*Math.PI/4;ctx.beginPath();ctx.moveTo(Math.cos(an)*9,Math.sin(an)*9);ctx.lineTo(Math.cos(an)*13,Math.sin(an)*13);ctx.stroke()}}
+  else{const f=1+Math.sin(t*22)*.06;ctx.scale(f,2-f);
+    const flame=(s,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(0,-14*s);ctx.bezierCurveTo(5*s,-6*s,11*s,0,8*s,6*s);ctx.bezierCurveTo(6*s,11*s,-6*s,11*s,-8*s,6*s);ctx.bezierCurveTo(-11*s,0,-5*s,-6*s,0,-14*s);ctx.fill()};
+    ctx.translate(0,-1);flame(1,'#e2453c');flame(.68,'#ff8c2e');ctx.translate(0,3);flame(.38,'#ffd34d')}
+  ctx.restore()}
 function drawDark(v,x,y,rad,t){
   const q=Math.max(1,Math.min(2.5,(cssW/W)*dpr)),cw=Math.round(W*q),ch=Math.round(H*q);
   if(!darkC||darkC.width!==cw||darkC.height!==ch){darkC=document.createElement('canvas');darkC.width=cw;darkC.height=ch}
