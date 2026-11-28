@@ -22,9 +22,10 @@ Keep the host's tab open: the host's browser runs the game. No accounts needed �
 - **Butter Sumo** — shove friends off a buttered, shrinking plate.
 - **Pantry Count** — count the right food on a speeding conveyor belt.
 - **Cheese Maze** — everyone starts at the same spot in a dark maze where you only see what your mouse sees; sniff every 15 s (snowflake = far, sun = close, flame = very close); 4 single-use rolling pins to whack nearby mice; first finder scores most, 1 min 30 max.
+- **Mouse Parkour** — platform race on one of 5 kitchen maps (random each time): fastest time wins, not finished within 2 minutes = no points.
 - **Chef's Recipe** — memorise the chef's recipe and repeat it in order (one more ingredient each round).
 
-Party modes: **Quick party** (5 random games) or **Full party** (all 11 games once, random order), then the final podium.
+Party modes: **Quick party** (5 random games) or **Full party** (all 12 games once, random order), then the final podium.
 
 Languages: English / French (flags in the header, remembered per player).
 

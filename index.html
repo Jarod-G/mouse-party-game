@@ -124,12 +124,12 @@ input[type=text]{font:700 16px Nunito,sans-serif;width:100%;padding:11px 12px;bo
 <script>
 {
 const $=s=>document.querySelector(s);
-const VER=9; // bump when games/protocol change so mismatched players get warned
+const VER=10; // bump when games/protocol change so mismatched players get warned
 if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.max(0,Math.min(+r||0,Math.abs(w)/2,Math.abs(h)/2));this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();return this};
 const W=960,H=540;
 const cv=$('#cv'),mainCtx=cv.getContext('2d');let ctx=mainCtx;
 const FUR=['#a3a8b0','#9a6544','#f4eee6','#4a4240','#e58a3a','#c8b2e6','#6f8296','#dcb65c'];
-const ORDER=['rush','nap','trap','pans','sauce','stack','hot','sumo','count','recipe','maze'];
+const ORDER=['rush','nap','trap','pans','sauce','stack','hot','sumo','count','recipe','maze','park'];
 const SAUCE=['#e2453c','#3b82f6','#22a35a','#f5a300','#8e44ad','#ff6fae','#14b8a6','#6b4226'];
 let SPL=null;
 const LAYERS=[['#e9b872','#b9813e'],['#ffc531','#c98f0a'],['#7cc95a','#3f8f2a'],['#e2453c','#9e2a24'],['#f4a3b4','#c06a80'],['#ffc531','#c98f0a'],['#8a5a3c','#5a3422']];
@@ -170,6 +170,8 @@ en:{
   L_layers:(h,t)=>h+(h===1?' layer':' layers')+(t?' · toppled':''),L_last:'Last mouse standing',L_blew:k=>'Blew up in round '+k,
   countThe:n=>'Count the '+n+'!',roundN:r=>' · round '+r,round4:r=>' · round '+r+'/4',watchRecipe:r=>'Round '+r+' — watch the recipe!',yourTurn:'Your turn! Repeat the recipe',outWatch:"You're out — watch the others",recipeWas:'The recipe was:',correct:'Correct!',wrong:'Wrong!',oops:'Oops!',yum:'Yum!',brushStolen:'BRUSH STOLEN!',
   L_recipe:n=>n+(n===1?' step':' steps')+' remembered',
+  pkMaps:['Kitchen Counter','Freezer','Hot Oven','Pantry Shelves','Sink Splash'],checkpoint:'Checkpoint!',finished:'Finished!',
+  L_time:x=>'Finished in '+(+x||0).toFixed(2)+' s',L_dnf:'Did not finish',
   pinPress:'Rolling pin! Press E',whack:'WHACK!',whacked:'WHACKED!',
   sniff:'SNIFF',cold:'Cold…',warm:'Warm!',hot2:'Hot!!',
   foundIt:n=>n+' found the cheese!',youFound:'You found it! Whole map revealed',
@@ -209,6 +211,8 @@ fr:{
   L_layers:(h,t)=>h+(h>1?' étages':' étage')+(t?' · renversé':''),L_last:'Dernière souris debout',L_blew:k=>'Explosé à la manche '+k,
   countThe:n=>'Compte les '+n+' !',roundN:r=>' · manche '+r,round4:r=>' · manche '+r+'/4',watchRecipe:r=>'Manche '+r+' — regarde la recette !',yourTurn:'À toi ! Refais la recette',outWatch:'Tu es éliminé — regarde les autres',recipeWas:'La recette était :',correct:'Bravo !',wrong:'Raté !',oops:'Oups !',yum:'Miam !',brushStolen:'PINCEAU VOLÉ !',
   L_recipe:n=>n+(n>1?' étapes retenues':' étape retenue'),
+  pkMaps:['Plan de travail','Congélateur','Four brûlant','Étagères du garde-manger','Évier'],checkpoint:'Point de contrôle !',finished:'Arrivé !',
+  L_time:x=>'Arrivé en '+(+x||0).toFixed(2).replace('.',',')+' s',L_dnf:'Pas arrivé',
   pinPress:'Rouleau ! Appuie sur E',whack:'BAM !',whacked:'ASSOMMÉ !',
   sniff:'FLAIRER',cold:'Froid…',warm:'Tiède !',hot2:'Brûlant !',
   foundIt:n=>n+' a trouvé le fromage !',youFound:'Trouvé ! Tu vois toute la carte',
@@ -225,6 +229,7 @@ en:{
   hot:{name:'Hot Meatball',sh:'bump friends to pass the meatball before it blows.',how:'One mouse holds a sizzling meatball. Bump into another mouse to pass it. When it blows up, whoever holds it is out. Last mouse standing wins!',ctl:'Move: arrows / WASD · Phone: hold where you want to go'},
   sumo:{name:'Butter Sumo',sh:'shove friends off the buttered plate.',how:'The plate is buttered and slippery, and it keeps shrinking. Bump and dash into other mice to push them off. Last mouse on the plate wins!',ctl:'Move: arrows / WASD · Dash: Space · Phone: hold to move, DASH button'},
   count:{name:'Pantry Count',sh:'count the right food on the conveyor belt.',how:'Food rolls past on a conveyor belt — count only the food you are asked for, then pick the number. Exact = 2 points, off by one = 1 point, fastest exact answer = +1. Four rounds, faster each time.',ctl:'Answer: keys 1–4 or click · Phone: tap an answer'},
+  park:{name:'Mouse Parkour',sh:'race through the kitchen, fastest time wins.',how:'A platform race on one of 5 kitchen maps (random each time). Run, jump, bounce on springs and dodge the spikes — if you fall you restart at the last checkpoint. The fastest time scores the most; not at the finish within 2 minutes = no points.',ctl:'Run: ← → / A D · Jump: Space / ↑ / W (hold to jump higher) · Phone: left quarter / next quarter to run, right half to jump'},
   maze:{name:'Cheese Maze',sh:'find the cheese in the dark, sniff, whack your rivals.',how:'Everyone starts at the same spot in a dark maze and only sees what their mouse sees. Find the cheese! Every 15 s you can sniff: a snowflake means far, a sun means close, a flame means very close. 4 rolling pins are hidden in the maze: grab one to whack a mouse next to you (stuns it, single use). The first to find the cheese scores the most and sees the whole map. 1 min 30 max — no cheese, no points.',ctl:'Move: arrows / WASD · Sniff: Space · Rolling pin: E · Phone: hold to move, buttons bottom-right'},
   recipe:{name:"Chef's Recipe",sh:'memorise the recipe, repeat it in order.',how:'The chef shows a recipe, one ingredient at a time. Repeat it in the same order. Each round adds one ingredient. One mistake and you are out — the last chef standing wins!',ctl:'Answer: keys 1–6 or click · Phone: tap the ingredients'},
   pans:{name:'Falling Pans',sh:'dodge the falling pans, last mouse standing.',how:'Pans, spoons and rolling pins tumble off the shelf. Watch the shadows and dodge. You have 3 lives — last mouse standing wins.',ctl:'Move: ← → / A D · Phone: hold where you want to go'}
@@ -238,6 +243,7 @@ fr:{
   hot:{name:'Boulette brûlante',sh:'bouscule tes potes pour refiler la boulette avant qu’elle explose.',how:'Une souris tient une boulette brûlante. Bouscule une autre souris pour la lui refiler. Quand elle explose, celle qui la tient est éliminée. La dernière souris debout gagne !',ctl:'Bouger : flèches / ZQSD · Téléphone : maintiens là où tu veux aller'},
   sumo:{name:'Sumo au beurre',sh:'pousse tes potes hors de l’assiette beurrée.',how:'L’assiette est beurrée, ça glisse, et elle rétrécit. Bouscule et fonce dans les autres souris pour les faire tomber. La dernière souris sur l’assiette gagne !',ctl:'Bouger : flèches / ZQSD · Foncer : Espace · Téléphone : maintiens pour bouger, bouton FONCE'},
   count:{name:'Inventaire express',sh:'compte le bon aliment sur le tapis roulant.',how:'La nourriture défile sur un tapis roulant — compte seulement l’aliment demandé, puis choisis le nombre. Exact = 2 points, à un près = 1 point, réponse exacte la plus rapide = +1. Quatre manches, de plus en plus rapides.',ctl:'Répondre : touches 1–4 ou clic · Téléphone : touche une réponse'},
+  park:{name:'Parkour de souris',sh:'course à travers la cuisine, le meilleur temps gagne.',how:'Une course de plateformes sur une des 5 cartes de cuisine (tirée au hasard). Cours, saute, rebondis sur les ressorts et évite les piques — si tu tombes, tu repars du dernier point de contrôle. Le meilleur temps marque le plus ; pas arrivé en 2 minutes = pas de points.',ctl:'Courir : ← → / Q D · Sauter : Espace / ↑ / Z (maintiens pour sauter plus haut) · Téléphone : quart gauche / quart suivant pour courir, moitié droite pour sauter'},
   maze:{name:'Labyrinthe au fromage',sh:'trouve le fromage dans le noir, flaire, assomme tes rivaux.',how:'Tout le monde part du même endroit dans un labyrinthe sombre et ne voit que ce que voit sa souris. Trouve le fromage ! Toutes les 15 s tu peux flairer : un flocon = loin, un soleil = proche, une flamme = tout près. 4 rouleaux à pâtisserie sont cachés dans le labyrinthe : ramasses-en un pour assommer une souris juste à côté de toi (une seule utilisation). Le premier qui trouve le fromage marque le plus de points et voit toute la carte. 1 min 30 max — pas de fromage, pas de points.',ctl:'Bouger : flèches / ZQSD · Flairer : Espace · Rouleau : E · Téléphone : maintiens pour bouger, boutons en bas à droite'},
   recipe:{name:'La recette du chef',sh:'mémorise la recette, refais-la dans l’ordre.',how:'Le chef montre une recette, un ingrédient à la fois. Refais-la dans le même ordre. Chaque manche ajoute un ingrédient. Une erreur et tu es éliminé — le dernier chef debout gagne !',ctl:'Répondre : touches 1–6 ou clic · Téléphone : touche les ingrédients'},
   pans:{name:'Pluie de casseroles',sh:'esquive les casseroles qui tombent, le dernier debout gagne.',how:'Casseroles, cuillères et rouleaux à pâtisserie tombent de l’étagère. Surveille les ombres et esquive. Tu as 3 vies — la dernière souris debout gagne.',ctl:'Bouger : ← → / Q D · Téléphone : maintiens là où tu veux aller'}
@@ -922,6 +928,61 @@ count:{
     hud(t,GAMES.count.name+tr('round4',G.rd||1),id=>G.s==='ask'?(G.an&&G.an[id]?'✓':'…'):'');
   }
 },
+park:{
+  init(){let m=rint(0,PKMAPS.length-1);if(PKMAPS.length>1&&m===pkLast)m=(m+1)%PKMAPS.length;pkLast=m;Object.assign(G,{tl:120000,mp:m,fin:{}});HS.end=null},
+  host(){
+    for(const id of G.pl){const p=pres(id);if(p&&Array.isArray(p.pk)&&p.pk[0]===G.id&&G.fin[id]==null)G.fin[id]=Math.max(0,Math.round(+p.pk[1]||0))}
+    const act=G.pl.filter(id=>pres(id));
+    if(HS.end==null&&(G.tl<=0||(act.length&&act.every(id=>G.fin[id]!=null))))HS.end=HS.t+1500;
+    if(HS.end!=null&&HS.t>=HS.end)finish(G.pl.map(id=>{const f=G.fin[id];return f!=null?[id,1e7-f,['time',f/1000]]:[id,-1,['dnf'],1]}));
+  },
+  cinit(){const lv=PK(G.mp),x=lv.start*PKT+PKT/2,y=lv.ground(lv.start)*PKT;
+    L.k={x,y,vx:0,vy:0,on:true,co:0,jb:0,jh:false,cp:lv.start,cpi:-1,dead:0,fin:0,t0:now(),ev:null};L.cam=null;setP({x,y,f:1,m:0,vx:0,vy:0,pk:null})},
+  cup(dt){
+    const k=L.k,lv=PK(G.mp),n=now(),T=PKT;if(!k)return;
+    if(k.fin){setP({m:0,vx:0,vy:0});return}
+    if(k.dead){if(n<k.dead){setP({m:0,vx:0,vy:0});return}k.dead=0;k.x=k.cp*T+T/2;k.y=lv.ground(k.cp)*T;k.vx=k.vy=0}
+    const pz=Object.values(PKP),lf=keys.ArrowLeft||keys.KeyA||pz.includes('L'),rt=keys.ArrowRight||keys.KeyD||pz.includes('R'),J=!!(keys.Space||keys.ArrowUp||keys.KeyW||pz.includes('J'));
+    if(J&&!k.jh)k.jb=.13;k.jh=J;
+    let left=dt;while(left>1e-6){const h=Math.min(left,1/120);left-=h;pkStep(k,lv,h,(rt?1:0)-(lf?1:0),J)}
+    if(k.ev==='jump')beep(520,.07,'square',.03,260);else if(k.ev==='spring')beep(300,.25,'triangle',.07,700);k.ev=null;
+    const sx=k.x-(L.cam||0),sy=k.y+PKOY;let dead=k.y>PKH*T+60;
+    if(!dead){const c0=Math.floor((k.x-11)/T),c1=Math.floor((k.x+11)/T),r0=Math.floor((k.y-24)/T),r1=Math.floor((k.y-1)/T);
+      for(let r=r0;r<=r1&&!dead;r++)for(let c=c0;c<=c1;c++){if(r<0||r>=PKH||c<0||c>=lv.w||lv.g[r][c]!=='^')continue;
+        if(k.x+11>c*T+6&&k.x-11<c*T+T-6&&k.y>r*T+T*.5&&k.y-24<r*T+T){dead=true;break}}}
+    if(dead){k.dead=n+800;k.vx=k.vy=0;SFX.bonk();pop(sx,Math.min(sy,H-40)-50,tr('ouch'),'#e2453c')}
+    for(let i=k.cpi+1;i<lv.cps.length;i++)if(k.x>=lv.cps[i]*T+T/2-8){k.cpi=i;k.cp=lv.cps[i];SFX.go();pop(sx,sy-60,tr('checkpoint'),'#22a35a')}
+    if(!dead&&k.x>=lv.fin*T+T/2){k.fin=1;const ms=Math.round(n-k.t0);L.ft=ms;setP({pk:[G.id,ms]});SFX.win();pop(sx,sy-70,tr('finished'),'#ffc531')}
+    setP({x:k.x,y:k.y,f:k.vx<-5?-1:k.vx>5?1:(P.f||1),m:k.on&&Math.abs(k.vx)>20?1:0,vx:Math.round(k.vx),vy:Math.round(k.vy)});
+  },
+  draw(t){
+    const lv=PK(G.mp||0),th=lv.th,n=now(),T=PKT,fd=G.fin||{};
+    let tx=0;if(inGame()&&L.k)tx=L.k.x;else for(const id of G.pl||[]){const p=pres(id);if(p&&+p.x>tx)tx=+p.x}
+    const tgt=clamp(tx-320,0,Math.max(0,lv.w*T-W));L.cam=L.cam==null?tgt:L.cam+(tgt-L.cam)*Math.min(1,fdt*9);const cam=L.cam;
+    ctx.fillStyle=th.bg;ctx.fillRect(0,0,W,H);pkBG(th,cam);
+    const c0=Math.max(0,Math.floor(cam/T)),c1=Math.min(lv.w-1,Math.floor((cam+W)/T)+1);
+    for(let c=c0;c<=c1;c++)for(let r=0;r<PKH;r++){const ch=lv.g[r][c];if(ch!=='.')pkTile(ch,c*T-cam,r*T+PKOY,th,lv,c,r,t)}
+    lv.cps.forEach((cc,i)=>{const x=cc*T+T/2-cam;if(x<-40||x>W+40)return;const y=lv.ground(cc)*T+PKOY,got=L.k&&L.k.cpi>=i;
+      ctx.fillStyle='#5a3422';ctx.fillRect(x-2,y-70,4,70);ctx.fillStyle=got?'#22a35a':'#e2453c';ctx.beginPath();ctx.moveTo(x+2,y-70);ctx.lineTo(x+34,y-60+Math.sin(t*6)*2);ctx.lineTo(x+2,y-50);ctx.closePath();ctx.fill()});
+    {const x=lv.fin*T+T/2-cam;if(x>-120&&x<W+120){const y=lv.ground(lv.fin)*T+PKOY;
+      for(const px of [x-60,x+60]){ctx.fillStyle='#2b1a14';ctx.fillRect(px-3,y-160,6,160)}
+      for(let i=0;i<12;i++)for(let j=0;j<2;j++){ctx.fillStyle=(i+j)%2?'#2b1a14':'#fff';ctx.fillRect(x-60+i*10,y-160+j*10,10,10)}
+      ctx.save();ctx.translate(x,y-26);ctx.scale(1.4,1.4);drawCheeseShape(true);ctx.restore()}}
+    const rows=[];for(const id of G.pl||[]){const me=id===myId,p=me?P:pres(id);if(!p||p.x==null)continue;let d;if(me&&L.k)d={x:L.k.x,y:L.k.y};else{const q=ppos(id);d=smooth(id,+q.x||0,+q.y||0)}rows.push({id,me,x:d.x,y:d.y,p})}
+    rows.sort((a,b)=>(a.me?1:0)-(b.me?1:0));
+    for(const r of rows){const sx=r.x-cam;if(sx<-60||sx>W+60)continue;const i=info(r.id),a=anim(r.id,r.x,r.y,r.p.f,null),dead=r.me&&L.k&&L.k.dead;
+      drawMouse(sx,r.y+PKOY,i.c,i.h,{t:t+phase0(r.id),f:r.p.f,sc:.72,wa:Math.abs(+r.p.vy||0)>40?.25:a.wa,ph:a.ph,al:r.me?(dead&&Math.floor(n/90)%2?.3:1):.55,ko:!!dead});
+      drawName(sx,r.y+PKOY-50,i.n,r.me)}
+    // race progress: every mouse on one track
+    const x0=40,x1=W-40,ty=72,len=lv.fin*T+T/2;ctx.fillStyle='rgba(43,26,20,.55)';rr(x0,ty-5,x1-x0,10,5);ctx.fill();
+    for(let i=0;i<8;i++){ctx.fillStyle=i%2?'#2b1a14':'#fff';ctx.fillRect(x1-8,ty-8+i*2,8,2)}
+    for(const r of rows){const k=clamp(r.x/len,0,1),i=info(r.id);ctx.fillStyle=FUR[i.c];ctx.strokeStyle=r.me?'#ffc531':'#2b1a14';ctx.lineWidth=r.me?4:2;circ(x0+k*(x1-x0),ty,r.me?9:7);ctx.fill();ctx.stroke()}
+    if(inGame()&&L.k){const ms=L.k.fin?L.ft:n-L.k.t0;txt(fmtT(ms),480,104,26,L.k.fin?'#ffc531':'#fff',0,'#2b1a14');if(L.k.fin)txt(tr('finished')+' '+fmtT(L.ft),480,200,40,'#ffc531',0,'#2b1a14')}
+    if(COARSE&&inGame()&&L.k&&!L.k.fin){const pz=Object.values(PKP);ctx.globalAlpha=.55;
+      for(const [z,cx,lab] of [['L',W/8,'◀'],['R',W*3/8,'▶'],['J',W*3/4,'▲']]){ctx.fillStyle=pz.includes(z)?'rgba(255,197,49,.9)':'rgba(43,26,20,.6)';circ(cx,470,42);ctx.fill();txt(lab,cx,471,30,'#fff')}ctx.globalAlpha=1}
+    hud(t,GAMES.park.name+' · '+(tr('pkMaps')[G.mp|0]||''),null);
+  }
+},
 maze:{
   init(){Object.assign(G,{tl:90000,sd:rint(1,1e9),fd:[],it:[],inv:{},st:{},fx:[]});Object.assign(HS,{end:null,ms:{},used:{},id:0});
     const m=MZ(G.sd),sp=mzSpawn(m,G.sd,0),sc=Math.floor((sp.x-MZX)/MZS)+Math.floor((sp.y-MZY)/MZS)*MZC,cells=[];
@@ -1183,7 +1244,7 @@ function finalRows(){const ids=new Set([...(G.pl||[]),...Object.keys(G.sc||{})])
 function onPhase(){
   L={pid:G.id};
   if(G.ph==='play'&&inGame()&&GM[G.gm])GM[G.gm].cinit();
-  if(G.ph==='lobby'||G.ph==='final'){if(P.y==null||P.y<150||P.y>515)setP({x:rint(200,760),y:rint(220,460),m:0});setP({pd:null,tr:null,pr:null,pp:null,sk:null,dh:null,us:null,sm:null,an:null,rc:null,mz:null,sn:null})}
+  if(G.ph==='lobby'||G.ph==='final'){if(P.y==null||P.y<150||P.y>515)setP({x:rint(200,760),y:rint(220,460),m:0});setP({pd:null,tr:null,pr:null,pp:null,sk:null,dh:null,us:null,sm:null,an:null,rc:null,mz:null,sn:null,pk:null})}
   if(G.ph==='res'&&G.rk&&G.rk[0]&&G.rk[0][0]===myId)SFX.win();
   if(G.ph==='final'){confetti=[];SFX.win()}
   renderCard();renderPanel(true);
@@ -1257,6 +1318,88 @@ nmI.addEventListener('keydown',e=>{if(e.key==='Enter')$('#joinbtn').click()});
 const pv=$('#pv'),pctx=pv.getContext('2d');
 function drawPreview(t){pctx.setTransform(1,0,0,1,0,0);pctx.clearRect(0,0,300,260);pctx.setTransform(2,0,0,2,0,0);swapCtx(pctx,()=>drawMouse(66,104,look.c,look.h,{t,sc:1.55,f:1}))}
 function swapCtx(c,fn){const saved=ctx;ctx=c;try{fn()}finally{ctx=saved}}
+
+/* ---------- parkour: level chunks, 5 maps, platformer physics ---------- */
+const PKT=40,PKH=13,PKOY=14;
+// chunk = [width, ops]  g=ground(c0,c1,height) b=block(c,row,w,h) p=one-way plank(c,row,w) s=spikes(c0,c1,row) j=spring(c,row) c=checkpoint(c) f=finish(c) st=start(c)
+const PKC={
+  start:[8,[['g',0,8,2],['st',2]]],
+  flat:[6,[['g',0,6,2]]],
+  gap3:[9,[['g',0,3,2],['g',6,9,2]]],
+  gap4:[10,[['g',0,3,2],['g',7,10,2]]],
+  steps:[12,[['g',0,3,2],['g',3,5,3],['g',5,7,4],['g',7,9,3],['g',9,12,2]]],
+  spikes2:[10,[['g',0,10,2],['s',4,6,10]]],
+  spikes3:[11,[['g',0,11,2],['s',4,7,10]]],
+  pitPlat:[14,[['g',0,3,2],['p',4,9,3],['p',8,9,2],['g',11,14,2]]],
+  springWall:[12,[['g',0,12,2],['j',3,10],['g',6,8,7]]],
+  tower:[14,[['g',0,14,2],['b',3,9,2,1],['b',6,7,2,1],['b',9,5,2,1],['g',11,14,7]]],
+  zigzag:[16,[['g',0,2,2],['g',2,14,1],['s',2,14,11],['b',3,9,2,1],['b',7,8,2,1],['b',11,9,2,1],['g',14,16,2]]],
+  bigGapMid:[13,[['g',0,3,2],['g',6,8,3],['g',11,13,2]]],
+  climb:[12,[['g',0,4,2],['g',4,8,4],['g',8,12,6]]],
+  springGap:[14,[['g',0,4,2],['j',3,10],['g',10,14,2]]],
+  plats:[14,[['g',0,14,2],['s',2,13,10],['p',2,9,3],['p',6,8,3],['p',10,9,3]]],
+  cp:[4,[['g',0,4,2],['c',2]]],
+  finish:[10,[['g',0,10,2],['f',3]]]
+};
+const PKMAPS=[
+  {th:{bg:'#fde7c9',bg2:'#f6d7ae',ground:'#8a5a3c',top:'#e9b872',plat:'#c98b4f',edge:'#6b3e28',spike:'#c7cdd4'},
+   seq:['start','flat','gap3','steps','spikes2','cp','pitPlat','climb','gap4','springWall','cp','zigzag','bigGapMid','spikes3','tower','cp','plats','springGap','gap3','cp','steps','zigzag','spikes2','pitPlat','climb','gap4','flat','finish']},
+  {th:{bg:'#e3f3fa',bg2:'#cde9f4',ground:'#8fb0c4',top:'#ffffff',plat:'#b9d8e8',edge:'#5f8aa3',spike:'#7cc4f0'},
+   seq:['start','gap4','spikes3','zigzag','cp','springGap','steps','bigGapMid','plats','cp','tower','gap3','springWall','climb','cp','spikes2','pitPlat','zigzag','gap4','cp','plats','spikes3','tower','gap3','springGap','steps','flat','finish']},
+  {th:{bg:'#3a1f1a',bg2:'#4a2820',ground:'#2f2f35',top:'#6b6e78',plat:'#7d4a30',edge:'#1c1c20',spike:'#ff6a3d'},
+   seq:['start','spikes2','spikes3','gap3','cp','zigzag','zigzag','springGap','cp','tower','plats','bigGapMid','cp','spikes3','climb','springWall','gap4','pitPlat','cp','spikes2','zigzag','plats','gap3','spikes3','steps','flat','finish']},
+  {th:{bg:'#f3e2c7',bg2:'#e6cfa6',ground:'#6b3e28',top:'#a0663f',plat:'#c98b4f',edge:'#4a2a1b',spike:'#9aa0a8'},
+   seq:['start','steps','climb','tower','cp','plats','pitPlat','gap4','springWall','cp','bigGapMid','steps','zigzag','cp','springGap','spikes2','gap3','climb','cp','tower','gap4','pitPlat','spikes3','zigzag','plats','flat','finish']},
+  {th:{bg:'#d4ecf7',bg2:'#bfe0f0',ground:'#4f7f99',top:'#e8f4fb',plat:'#9cc9de',edge:'#35607a',spike:'#c7cdd4'},
+   seq:['start','pitPlat','gap3','springGap','cp','zigzag','plats','spikes3','cp','bigGapMid','tower','springWall','cp','gap4','zigzag','spikes2','steps','pitPlat','cp','climb','spikes3','gap3','tower','springGap','bigGapMid','flat','finish']}
+];
+const pkCache={};let pkLast=-1;const PKP={};
+const COARSE=(()=>{try{return matchMedia('(pointer:coarse)').matches||'ontouchstart' in window}catch(e){return false}})();
+function PK(mp){mp=clamp(mp|0,0,PKMAPS.length-1);if(pkCache[mp])return pkCache[mp];
+  const seq=PKMAPS[mp].seq;let w=0;for(const k of seq)w+=PKC[k][0];
+  const g=Array.from({length:PKH},()=>Array(w).fill('.')),cps=[];let x0=0,fin=w-4,start=2;
+  for(const k of seq){const [cw,ops]=PKC[k];
+    for(const o of ops){const t=o[0];
+      if(t==='g'){for(let c=o[1];c<o[2];c++)for(let r=PKH-o[3];r<PKH;r++)g[r][x0+c]='#'}
+      else if(t==='b'){for(let c=o[1];c<o[1]+o[3];c++)for(let r=o[2];r<o[2]+o[4];r++)g[r][x0+c]='='}
+      else if(t==='p'){for(let c=o[1];c<o[1]+o[3];c++)g[o[2]][x0+c]='-'}
+      else if(t==='s'){for(let c=o[1];c<o[2];c++)g[o[3]][x0+c]='^'}
+      else if(t==='j')g[o[2]][x0+o[1]]='S';
+      else if(t==='c')cps.push(x0+o[1]);else if(t==='f')fin=x0+o[1];else if(t==='st')start=x0+o[1]}
+    x0+=cw}
+  const ground=c=>{for(let r=0;r<PKH;r++){const ch=g[r][c];if(ch==='#'||ch==='='||ch==='S')return r}return PKH-2};
+  return pkCache[mp]={g,w,fin,cps,start,ground,th:PKMAPS[mp].th}}
+function pkSolid(lv,c,r){if(c<0)return true;if(c>=lv.w||r<0||r>=PKH)return false;const ch=lv.g[r][c];return ch==='#'||ch==='='||ch==='S'}
+// one fixed physics step (1/120 s): run, coyote time, jump buffer, variable jump height, one-way planks, springs
+function pkStep(k,lv,h,dir,J){
+  const T=PKT,hw=11,ph=24;
+  if(dir){k.vx=clamp(k.vx+dir*(k.on?2600:1700)*h,-290,290)}else if(k.on){const d=2600*h;k.vx=Math.abs(k.vx)<=d?0:k.vx-Math.sign(k.vx)*d}else k.vx*=Math.pow(.6,h);
+  k.co=k.on?.1:k.co-h;k.jb-=h;
+  if(k.jb>0&&k.co>0){k.vy=-730;k.jb=0;k.co=0;k.on=false;k.ev='jump'}
+  if(!J&&k.vy<-260)k.vy=-260;
+  k.vy=Math.min(k.vy+2200*h,950);
+  k.x+=k.vx*h;
+  {const r0=Math.floor((k.y-ph)/T),r1=Math.floor((k.y-.01)/T);
+    if(k.vx>0){const c=Math.floor((k.x+hw)/T);for(let r=r0;r<=r1;r++)if(pkSolid(lv,c,r)){k.x=c*T-hw-.01;k.vx=0;break}}
+    else if(k.vx<0){const c=Math.floor((k.x-hw)/T);for(let r=r0;r<=r1;r++)if(pkSolid(lv,c,r)){k.x=(c+1)*T+hw+.01;k.vx=0;break}}}
+  const pb=k.y;k.y+=k.vy*h;k.on=false;
+  {const c0=Math.floor((k.x-hw)/T),c1=Math.floor((k.x+hw-.01)/T);
+    if(k.vy>=0){const r=Math.floor(k.y/T);
+      for(let c=c0;c<=c1;c++){const one=r>=0&&r<PKH&&c>=0&&c<lv.w&&lv.g[r][c]==='-'&&pb<=r*T+.5;
+        if((pkSolid(lv,c,r)||one)&&k.y>=r*T){k.y=r*T;k.vy=0;k.on=true;if(r>=0&&r<PKH&&c>=0&&c<lv.w&&lv.g[r][c]==='S'){k.vy=-1080;k.on=false;k.ev='spring'}break}}}
+    else{const r=Math.floor((k.y-ph)/T);for(let c=c0;c<=c1;c++)if(pkSolid(lv,c,r)){k.y=(r+1)*T+ph;k.vy=0;break}}}
+}
+const pkZone=(wx,wy)=>wy<170?null:wx<W/4?'L':wx<W/2?'R':'J';
+const fmtT=ms=>{ms=Math.max(0,ms|0);const m=Math.floor(ms/60000),s2=((ms%60000)/1000).toFixed(1);return m+':'+(s2.length<4?'0':'')+s2};
+function pkTile(ch,x,y,th,lv,c,r,t){const T=PKT;
+  if(ch==='#'){ctx.fillStyle=th.ground;ctx.fillRect(x,y,T+.5,T+.5);if(!pkSolid(lv,c,r-1)){ctx.fillStyle=th.top;ctx.fillRect(x,y,T+.5,8);ctx.fillStyle='rgba(0,0,0,.12)';ctx.fillRect(x,y+8,T+.5,3)}}
+  else if(ch==='='){ctx.fillStyle=th.plat;ctx.strokeStyle=th.edge;ctx.lineWidth=2;rr(x+1,y+1,T-2,T-2,6);ctx.fill();ctx.stroke();ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(x+5,y+4,T-10,4)}
+  else if(ch==='-'){ctx.fillStyle='rgba(0,0,0,.15)';rr(x+3,y+6,T-6,10,4);ctx.fill();ctx.fillStyle=th.plat;ctx.strokeStyle=th.edge;ctx.lineWidth=2;rr(x+2,y,T-4,11,4);ctx.fill();ctx.stroke()}
+  else if(ch==='S'){ctx.fillStyle='#8e9aa6';rr(x+6,y+26,T-12,14,3);ctx.fill();ctx.strokeStyle='#5f6b77';ctx.lineWidth=3;ctx.beginPath();for(let i=0;i<4;i++){ctx.lineTo(x+10+(i%2)*20,y+26-i*4)}ctx.stroke();ctx.fillStyle='#e2453c';ctx.strokeStyle='#9e2a24';ctx.lineWidth=2;rr(x+3,y+6,T-6,9,4);ctx.fill();ctx.stroke()}
+  else if(ch==='^'){ctx.fillStyle=th.spike;ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=1.5;for(let i=0;i<3;i++){const sx=x+3+i*11.3,fl=th.spike==='#ff6a3d'?Math.sin(t*12+c+i)*3:0;ctx.beginPath();ctx.moveTo(sx,y+T);ctx.lineTo(sx+5.6,y+T*.42+fl);ctx.lineTo(sx+11.3,y+T);ctx.closePath();ctx.fill();ctx.stroke()}}
+}
+function pkBG(th,cam){ctx.fillStyle=th.bg2;const off=-(cam*.3)%160;for(let x=off-160;x<W+160;x+=160)for(let y=0;y<H;y+=160){ctx.fillRect(x+8,y+8,64,64);ctx.fillRect(x+88,y+88,64,64)}
+  ctx.fillStyle='rgba(0,0,0,.05)';const o2=-(cam*.55)%420;for(let x=o2-420;x<W+420;x+=420){rr(x+40,140,180,240,20);ctx.fill()}}
 
 /* ---------- maze: generation, collision, line-of-sight light ---------- */
 const MZC=24,MZR=12,MZS=38,MZX=24,MZY=58,MZW=6,MR=10;
@@ -1386,16 +1529,17 @@ addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;ke
   if(G.ph==='play'&&G.gm==='count'&&!e.repeat){const m=/^(?:Digit|Numpad)([1-4])$/.exec(e.code);if(m)GM.count.choose(+m[1]-1)}
   if(GAMEKEYS.includes(e.code)&&joined)e.preventDefault();if((e.code==='Space'||(e.code==='Enter'&&!(e.target&&e.target.tagName==='BUTTON')))&&G.ph==='play'&&GM[G.gm]&&GM[G.gm].press&&!e.repeat)GM[G.gm].press()});
 addEventListener('keyup',e=>{keys[e.code]=false});
-addEventListener('blur',()=>{for(const k in keys)keys[k]=false;ptr.on=false});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;for(const k in PKP)delete PKP[k];ptr.on=false});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const k in keys)keys[k]=false;ptr.on=false}else if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})});
 function toWorld(e){const r=cv.getBoundingClientRect();const s=Math.min(r.width/W,r.height/H),ox=(r.width-W*s)/2,oy=(r.height-H*s)/2;return[(e.clientX-r.left-ox)/s,(e.clientY-r.top-oy)/s]}
 cv.addEventListener('pointerdown',e=>{if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});if(!joined)return;const [wx,wy]=toWorld(e);e.preventDefault();
   if(G.ph==='play'&&(G.gm==='rush'||G.gm==='sauce')&&inGame()){if(Math.hypot(wx-DBTN[0],wy-DBTN[1])<DBTN[2]+10){GM[G.gm].press();return}if(Math.hypot(wx-IBTN[0],wy-IBTN[1])<IBTN[2]+10){GM[G.gm].use();return}}
+  if(G.ph==='play'&&G.gm==='park'&&inGame()){const z=pkZone(wx,wy);if(z){PKP[e.pointerId]=z;try{cv.setPointerCapture(e.pointerId)}catch(_){}return}}
   if(G.ph==='play'&&inGame()&&GM[G.gm]&&GM[G.gm].tapAt&&GM[G.gm].tapAt(wx,wy))return;
   try{cv.setPointerCapture(e.pointerId)}catch(_){}ptr.on=true;ptr.id=e.pointerId;ptr.x=wx;ptr.y=wy;
   if(G.ph==='play'&&GM[G.gm]&&GM[G.gm].tap)GM[G.gm].press()});
-cv.addEventListener('pointermove',e=>{if(ptr.on&&e.pointerId===ptr.id)[ptr.x,ptr.y]=toWorld(e)});
-const up=e=>{if(e.pointerId===ptr.id)ptr.on=false};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('pointermove',e=>{if(PKP[e.pointerId]){const [wx,wy]=toWorld(e),z=pkZone(wx,wy);if(z)PKP[e.pointerId]=z}if(ptr.on&&e.pointerId===ptr.id)[ptr.x,ptr.y]=toWorld(e)});
+const up=e=>{delete PKP[e.pointerId];if(e.pointerId===ptr.id)ptr.on=false};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 
 /* ---------- loop ---------- */
 let lastF=now(),dpr=1,lastPanel=0,cssW=W,cssH=H;
